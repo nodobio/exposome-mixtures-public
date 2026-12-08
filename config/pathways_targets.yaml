@@ -1,0 +1,196 @@
+# Preregistered nuclear/stress receptor axes (ToxCast/Tox21 invitrodb v4.3),
+# 16 human target genes (CTD TaxID 9606), NCBI GEO human transcriptomic datasets,
+# and strict epistemic boundary specification for H3K18la.
+schema_version: "1.0"
+seed: 20261208
+
+raw_sources:
+  toxcast_cytotox:
+    url: "https://clowder.edap-cluster.com/api/files/68af6bd3e4b02565fc7c3aa4"
+    filename: "cytotox_invitrodb_v4_3_AUG2025.xlsx"
+    source_name: "US EPA ToxCast invitrodb v4.3 (Aug 2025) Cytotoxicity Burst Table"
+  toxcast_assay_annotations:
+    url: "https://clowder.edap-cluster.com/api/files/68af6bd3e4b02565fc7c3aa8"
+    filename: "assay_annotations_invitrodb_v4_3_AUG2025.xlsx"
+    source_name: "US EPA ToxCast invitrodb v4.3 (Aug 2025) Assay Annotations"
+  toxcast_target_mappings:
+    url: "https://clowder.edap-cluster.com/api/files/68af6bd3e4b02565fc7c3aa0"
+    filename: "assay_target_mappings_invitrodb_v4_3_AUG2025.xlsx"
+    source_name: "US EPA ToxCast invitrodb v4.3 (Aug 2025) Assay Target Mappings"
+  toxcast_analytical_qc:
+    url: "https://clowder.edap-cluster.com/api/files/68af6bd3e4b02565fc7c3ab8"
+    filename: "analytical_qc_invitrodb_v4_3_AUG2025.xlsx"
+    source_name: "US EPA ToxCast invitrodb v4.3 (Aug 2025) Analytical QC"
+  toxcast_pubchem_zip:
+    url: "https://clowder.edap-cluster.com/api/files/6a85a260e4b0731a36bd04cc"
+    filename: "pubchem_invitrodb_v4_3_19AUG2026.zip"
+    source_name: "US EPA ToxCast invitrodb v4.3 PubChem Export (19 Aug 2026)"
+  ntp_ice_search:
+    url: "https://ice.ntp.niehs.nih.gov/api/v1/search"
+    filename: "ntp_ice_cHTS_34_chemicals.json"
+    source_name: "NIEHS/NICEATM Integrated Chemical Environment (ICE) v4 Search API"
+  ctd_chem_gene_ixns:
+    url: "https://ctdbase.org/reports/CTD_chem_gene_ixns.tsv.gz"
+    filename: "CTD_chem_gene_ixns.tsv.gz"
+    source_name: "Comparative Toxicogenomics Database (CTD) Chemical-Gene Interactions"
+
+cytotoxicity_burst_filter:
+  reference: "Judson et al. 2016, Toxicol Sci 152(2):323-339"
+  doi: "10.1093/toxsci/kfw092"
+  pmid: "27208079"
+  primary_hitc_threshold: 0.90
+  sensitivity_hitc_threshold: 0.50
+  z_score_threshold: 3.0
+  require_ac50_below_cytotox_lower_bound: true
+  max_critical_mc6_flags: 2
+
+receptor_axes:
+  - axis_id: "AHR"
+    label: "Aryl hydrocarbon receptor (AhR)"
+    genes: ["AHR"]
+    modality: "transcriptional_agonism"
+    canonical_assays:
+      - "ATG_Ahr_CIS"
+      - "TOX21_AhR_LUC_Agonist"
+  - axis_id: "ESR1"
+    label: "Estrogen receptor alpha (ER-alpha)"
+    genes: ["ESR1"]
+    modality: "agonism_transactivation"
+    canonical_assays:
+      - "ATG_ERa_TRANS"
+      - "ATG_ERE_CIS"
+      - "TOX21_ERa_BLA_Agonist_ratio"
+      - "TOX21_ERa_LUC_VM7_Agonist"
+      - "TOX21_ERa_LUC_BG1_Agonist"
+  - axis_id: "ESR2"
+    label: "Estrogen receptor beta (ER-beta)"
+    genes: ["ESR2"]
+    modality: "agonism_transactivation"
+    canonical_assays:
+      - "ATG_ERb_TRANS2"
+      - "TOX21_ERb_BLA_Agonist_ratio"
+  - axis_id: "AR"
+    label: "Androgen receptor (AR)"
+    genes: ["AR"]
+    modality: "antagonism_primary_and_agonism"
+    canonical_assays:
+      - "TOX21_AR_BLA_Antagonist_ratio"
+      - "TOX21_AR_LUC_MDAKB2_Antagonist"
+      - "TOX21_AR_BLA_Agonist_ratio"
+      - "ATG_AR_TRANS"
+  - axis_id: "PPARG"
+    label: "Peroxisome proliferator-activated receptor gamma (PPAR-gamma)"
+    genes: ["PPARG"]
+    modality: "agonism"
+    canonical_assays:
+      - "ATG_PPARg_TRANS"
+      - "TOX21_PPARg_BLA_Agonist_ratio"
+      - "ATG_PPRE_CIS"
+  - axis_id: "PPARA"
+    label: "Peroxisome proliferator-activated receptor alpha (PPAR-alpha)"
+    genes: ["PPARA"]
+    modality: "agonism"
+    canonical_assays:
+      - "ATG_PPARa_TRANS"
+      - "TOX21_PPARa_BLA_Agonist_ratio"
+  - axis_id: "THR"
+    label: "Thyroid hormone receptors alpha/beta (TR-alpha/TR-beta)"
+    genes: ["THRA", "THRB"]
+    modality: "antagonism_and_agonism"
+    canonical_assays:
+      - "TOX21_TR_LUC_GH3_Antagonist"
+      - "TOX21_TR_LUC_GH3_Agonist"
+      - "ATG_THRa1_TRANS"
+  - axis_id: "PXR_CAR"
+    label: "Pregnane X and constitutive androstane receptors (PXR/CAR)"
+    genes: ["NR1I2", "NR1I3"]
+    modality: "xenobiotic_induction_modulation"
+    canonical_assays:
+      - "ATG_PXRE_CIS"
+      - "ATG_PXR_TRANS"
+      - "ATG_CAR_TRANS"
+      - "TOX21_CAR_LUC_Antagonist"
+      - "TOX21_CAR_LUC_Agonist"
+      - "TOX21_PXR_LUC_Agonist"
+  - axis_id: "NFE2L2"
+    label: "NRF2 / antioxidant response element (ARE)"
+    genes: ["NFE2L2"]
+    modality: "oxidative_stress_activation"
+    canonical_assays:
+      - "ATG_NRF2_ARE_CIS"
+      - "TOX21_ARE_BLA_Agonist_ratio"
+      - "TOX21_ARE_KS_LUC_Agonist"
+
+ctd_analysis:
+  organism_id: 9606
+  organism_name: "Homo sapiens"
+  exclude_multi_chemical_cotreatments: true
+  n_permutations: 10000
+  fdr_alpha: 0.05
+  preregistered_genes:
+    nuclear_hypoxia:
+      - "AHR"
+      - "ARNT"
+      - "HIF1A"
+      - "ESR1"
+      - "ESR2"
+      - "AR"
+      - "PPARG"
+      - "THRA"
+      - "THRB"
+    glycolysis_lactate:
+      - "PFKFB3"
+      - "HK2"
+      - "LDHA"
+      - "SLC16A1"
+    histone_acylation:
+      - "EP300"
+      - "HDAC1"
+      - "HDAC3"
+
+geo_transcriptomics:
+  - accession: "GSE284321"
+    cell_model: "HepaRG human hepatocyte-like cells (TempO-Seq HTTr)"
+    pmid: "40366647"
+    soft_url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE284nnn/GSE284321/soft/GSE284321_family.soft.gz"
+    matrix_dir_url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE284nnn/GSE284321/suppl/"
+    quick_url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE284321&targ=self&form=text&view=full"
+  - accession: "GSE274318"
+    cell_model: "U-2 OS human osteosarcoma cells (TempO-Seq HTTr)"
+    pmid: "39159848"
+    soft_url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE274nnn/GSE274318/soft/GSE274318_family.soft.gz"
+    matrix_dir_url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE274nnn/GSE274318/suppl/"
+    quick_url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE274318&targ=self&form=text&view=full"
+  - accession: "GSE144775"
+    cell_model: "Primary human 3D liver spheroids exposed to PFAS (TempO-Seq)"
+    pmid: "33772556"
+    soft_url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE144nnn/GSE144775/soft/GSE144775_family.soft.gz"
+    matrix_dir_url: "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE144nnn/GSE144775/suppl/"
+    quick_url: "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE144775&targ=self&form=text&view=full"
+
+h3k18la_epistemic_boundary:
+  status_code: "[P]"
+  measured_in_nhanes: false
+  inferred_from_nhanes: false
+  causal_claim_permitted: false
+  canonical_biochemistry_reference:
+    citation: "Zhang et al. 2019, Nature 574(7779):575-580"
+    doi: "10.1038/s41586-019-1678-1"
+    pmid: "31645732"
+  tiers:
+    - level: "[C]"
+      label: "Canonical / Established"
+      permitted_claim: "Selective nuclear/stress receptor bioactivity of PFAS, phenols, phthalates, and pesticides in ToxCast/Tox21 (Z >= 3); transcriptional induction of PFKFB3/LDHA by hypoxia or inflammatory signaling; general lactate/p300-dependent histone H3K18 lactylation mechanism (Zhang et al. 2019)."
+      evidence_basis: "Indexed in vitro screening assays and primary mechanistic literature."
+      measured_in_nhanes: false
+    - level: "[R]"
+      label: "Reasonable / Convergent Computational"
+      permitted_claim: "Human toxicogenomic convergence in CTD (TaxID 9606) and human TempO-Seq cohorts (GSE284321, GSE274318, GSE144775) showing enrichment or transcriptional perturbation of glycolytic-lactate genes (PFKFB3, HK2, LDHA, SLC16A1) and acylation writers/erasers (EP300, HDAC1, HDAC3)."
+      evidence_basis: "Degree-preserving bipartite permutation test (10,000 permutations, BH-FDR q < 0.05) plus public human HTTr metadata/BMC triangulation."
+      measured_in_nhanes: false
+    - level: "[P]"
+      label: "Falsifiable Proposal / Hypothesis Only"
+      permitted_claim: "Hypothesis that chronic co-exposure to environmental chemical mixtures promotes pro-inflammatory metabolic-epigenetic memory mediated by H3K18la deposition."
+      evidence_basis: "Hypothesis-generating mechanistic synthesis only. NHANES does not measure H3K18la, intracellular lactate, lactyl-CoA, or chromatin marks; no causal attribution is made from NHANES."
+      measured_in_nhanes: false
+  wet_lab_falsification_criterion: "Expose primary human hepatocytes or peripheral blood monocytes to the reconstructed NHANES 2015-2018 95th-percentile mixture for 72 h to 7 d with and without pharmacological or genetic PFKFB3/LDHA inhibition; quantify H3K18la by CUT&Tag or ChIP-qPCR at inflammatory gene promoters. Absence of a significant increase (log2FC < 0.5 or FDR q > 0.05) relative to vehicle falsifies the [P] hypothesis."

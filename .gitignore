@@ -1,0 +1,30 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# OS & plotting caches
+.DS_Store
+Thumbs.db
+.matplotlib/
+.mplconfig/
+fontlist-*.json
+.cache/
+
+# Raw downloaded public datasets (SHA-256 manifests live in data/curated/)
+data/raw_*/
+*.xpt
+*.XPT
+*.gz
+*.zip
+*.xlsx
+*.tar.gz
+*.part

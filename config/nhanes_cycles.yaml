@@ -1,0 +1,322 @@
+# Official CDC NCHS NHANES cycle specifications, file registries, Deming bridging
+# equations, and analyte harmonization definitions for EXP-1 and EXP-3.
+# Source base: https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{year}/DataFiles/{file}.xpt
+# Verified blind to outcome values on 2026-12-08.
+
+base_url_template: "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/{year}/DataFiles/{file}.xpt"
+seed: 20261208
+
+cycles:
+  discovery_2015_2016:
+    code: "I"
+    label: "2015-2016"
+    year: 2015
+    role: "discovery"
+    raw_dir: "data/raw_nhanes_discovery"
+    manifest_path: "data/curated/manifest_nhanes_discovery_sha256.json"
+    primary_weight: "WTSB2YR"
+    fasting_weight: "WTSAF2YR"
+    glyphosate_weight: "WTSSGL2Y"
+    neonicotinoid_weight: "WTSSBI2Y"
+    files:
+      - DEMO_I
+      - PFAS_I
+      - EPHPP_I
+      - PHTHTE_I
+      - UPHOPM_I
+      - OPD_I
+      - SSGLYP_I
+      - SSNEON_I
+      - HSCRP_I
+      - BIOPRO_I
+      - TCHOL_I
+      - HDL_I
+      - GLU_I
+      - INS_I
+      - TRIGLY_I
+      - ALB_CR_I
+      - COT_I
+      - BMX_I
+      - SMQ_I
+      - ALQ_I
+      - DR1TOT_I
+      - PAQ_I
+      - FASTQX_I
+
+  validation_2017_2018:
+    code: "J"
+    label: "2017-2018"
+    year: 2017
+    role: "validation_locked"
+    raw_dir: "data/raw_nhanes_validation"
+    manifest_path: "data/curated/manifest_nhanes_validation_sha256.json"
+    primary_weight: "WTSB2YR"
+    fasting_weight: "WTSAF2YR"
+    glyphosate_weight: "WTSSBJ2Y"
+    neonicotinoid_weight: "WTSSBJ2Y"
+    files:
+      - DEMO_J
+      - PFAS_J
+      - EPHPP_J
+      - PHTHTE_J
+      - UPHOPM_J
+      - OPD_J
+      - SSGLYP_J
+      - SSNEON_J
+      - HSCRP_J
+      - BIOPRO_J
+      - TCHOL_J
+      - HDL_J
+      - GLU_J
+      - INS_J
+      - TRIGLY_J
+      - ALB_CR_J
+      - COT_J
+      - BMX_J
+      - SMQ_J
+      - ALQ_J
+      - DR1TOT_J
+      - PAQ_J
+      - FASTQX_J
+
+  ancillary_2011_2012_thyroid:
+    code: "G"
+    label: "2011-2012"
+    year: 2011
+    role: "ancillary_1C_thyroid"
+    raw_dir: "data/raw_nhanes_ancillary"
+    primary_weight: "WTSA2YR"
+    files:
+      - DEMO_G
+      - PFC_G
+      - EPH_G
+      - PP_G
+      - PHTHTE_G
+      - THYROD_G
+      - BIOPRO_G
+      - ALB_CR_G
+      - COTNAL_G
+      - BMX_G
+      - SMQ_G
+      - ALQ_G
+      - DR1TOT_G
+      - PAQ_G
+      - FASTQX_G
+
+  ancillary_2013_2014_edc:
+    code: "H"
+    label: "2013-2014"
+    year: 2013
+    role: "ancillary_1B_edc"
+    raw_dir: "data/raw_nhanes_ancillary"
+    primary_weight: "WTSB2YR"
+    fasting_weight: "WTSAF2YR"
+    surplus_pfas_weight: "WTSSBH2Y"
+    files:
+      - DEMO_H
+      - PFAS_H
+      - SSPFAS_H
+      - EPHPP_H
+      - PHTHTE_H
+      - BIOPRO_H
+      - TCHOL_H
+      - HDL_H
+      - GLU_H
+      - INS_H
+      - TRIGLY_H
+      - ALB_CR_H
+      - COT_H
+      - BMX_H
+      - SMQ_H
+      - ALQ_H
+      - DR1TOT_H
+      - PAQ_H
+      - FASTQX_H
+
+  ancillary_2021_2023_pfas:
+    code: "L"
+    label: "2021-2023"
+    year: 2021
+    role: "ancillary_1D_pfas"
+    raw_dir: "data/raw_nhanes_ancillary"
+    primary_weight: "WTSPF2YR"
+    phlebotomy_weight: "WTPH2YR"
+    fasting_weight: "WTSAF2YR"
+    files:
+      - DEMO_L
+      - PFAS_L
+      - HSCRP_L
+      - BIOPRO_L
+      - TCHOL_L
+      - HDL_L
+      - GLU_L
+      - INS_L
+      - TRIGLY_L
+      - ALB_CR_L
+      - COT_L
+      - BMX_L
+      - SMQ_L
+      - ALQ_L
+      - DR1TOT_L
+      - PAQ_L
+      - FASTQX_L
+
+ancillary_manifest_path: "data/curated/manifest_nhanes_ancillary_sha256.json"
+
+# Official CDC NCHS Deming forward bridging equations converting DxC 660i (2013-2016)
+# to Roche Cobas 6000 (2017-2018 scale): Y_Cobas = slope * X_DxC + intercept.
+# For HSCRP, CDC bridging applies for DxC <= 23 mg/L (Cobas <= 20 mg/L; n=207, r=0.997).
+deming_bridging_to_cobas:
+  LBXHSCRP:
+    slope: 0.8695
+    intercept: 0.2954
+    max_dxc: 23.0
+    method: "weighted_deming"
+    source: "NHANES HSCRP_J.htm (n=207, r=0.997, mean -19.6%)"
+  LBXSAL:
+    slope: 0.9581
+    intercept: -0.0108
+    method: "non_weighted_deming"
+    source: "NHANES BIOPRO_J.htm"
+  LBXSATSI:
+    slope: 0.9869
+    intercept: -2.653
+    method: "non_weighted_deming"
+    source: "NHANES BIOPRO_J.htm"
+  LBXSASSI:
+    slope: 0.9822
+    intercept: -3.695
+    method: "non_weighted_deming"
+    source: "NHANES BIOPRO_J.htm"
+  LBXSGTSI:
+    slope: 1.243
+    intercept: -2.938
+    method: "weighted_deming"
+    source: "NHANES BIOPRO_J.htm (+24.3% slope shift)"
+  LBXSCR:
+    slope: 0.9515
+    intercept: 0.06608
+    method: "non_weighted_deming"
+    source: "NHANES BIOPRO_J.htm"
+
+# Molecular weights (g/mol) for molar summation & reverse dosimetry
+molecular_weights:
+  # Serum PFAS
+  PFOA: 414.07
+  PFOS: 500.13
+  PFNA: 464.08
+  PFHxS: 400.11
+  PFDA: 514.08
+  PFUnDA: 564.09
+  MeFOSAA: 571.21
+  # Urinary Phenols / Parabens
+  BPA: 228.29
+  BPS: 250.27
+  BPF: 200.23
+  BP3: 228.24
+  TCS: 289.54
+  TCC: 315.58
+  MPB: 152.15
+  EPB: 166.17
+  PPB: 180.20
+  BPB: 194.23
+  DCP25: 163.00
+  DCP24: 163.00
+  # Phthalate metabolites & parents
+  DEHP: 390.56
+  MEHP: 278.34
+  MEHHP: 294.34
+  MEOHP: 292.33
+  MECPP: 308.33
+  DBP: 278.34
+  MBP: 222.24
+  MHBP: 238.24
+  DiBP: 278.34
+  MiBP: 222.24
+  MHiBP: 238.24
+  BBzP: 312.36
+  MBzP: 256.25
+  DEP: 222.24
+  MEP: 194.18
+  DiNP: 418.61
+  MNP: 292.37
+  MCOP: 322.35
+  DiDP: 446.66
+  MCNP: 336.38
+  MCPP: 252.22
+  # Pesticides & metabolites
+  Chlorpyrifos: 350.59
+  TCPy: 198.43
+  D24: 221.04
+  Permethrin: 391.29
+  Deltamethrin: 505.21
+  PBA3: 214.22
+  FPBA4: 232.21
+  transDCCA: 209.07
+  pNP: 139.11
+  DMP: 126.05
+  DEP_op: 154.10
+  DMTP: 142.11
+  DETP: 170.17
+  DMDTP: 158.18
+  DEDTP: 186.23
+  Glyphosate: 169.07
+  Imidacloprid: 255.66
+  OH_Imid: 271.66
+  Acetamiprid: 222.67
+  N_des_Acet: 208.65
+
+# Core candidate analytes common to 2015-2016 [I] and 2017-2018 [J]
+# Note: LBXPFDO (PFDoA) is absent in PFAS_J and explicitly excluded from core.
+core_candidates:
+  # Serum PFAS (ng/mL)
+  - {id: "sum_PFOA", family: "PFAS", matrix: "serum", type: "sum_ng_mL", vars: ["LBXNFOA", "LBXBFOA"], lc_vars: ["LBDNFOAL", "LBDBFOAL"], dtxsid: "DTXSID8031865", label: "Sum PFOA (n+br)"}
+  - {id: "sum_PFOS", family: "PFAS", matrix: "serum", type: "sum_ng_mL", vars: ["LBXNFOS", "LBXMFOS"], lc_vars: ["LBDNFOSL", "LBDMFOSL"], dtxsid: "DTXSID3031864", label: "Sum PFOS (n+Sm)"}
+  - {id: "PFHxS", family: "PFAS", matrix: "serum", type: "single", var: "LBXPFHS", lc_var: "LBDPFHSL", dtxsid: "DTXSID7040150", label: "PFHxS"}
+  - {id: "PFNA", family: "PFAS", matrix: "serum", type: "single", var: "LBXPFNA", lc_var: "LBDPFNAL", dtxsid: "DTXSID8031863", label: "PFNA"}
+  - {id: "PFDA", family: "PFAS", matrix: "serum", type: "single", var: "LBXPFDE", lc_var: "LBDPFDEL", dtxsid: "DTXSID3031860", label: "PFDA"}
+  - {id: "PFUnDA", family: "PFAS", matrix: "serum", type: "single", var: "LBXPFUA", lc_var: "LBDPFUAL", dtxsid: "DTXSID8047553", label: "PFUnDA"}
+  - {id: "MeFOSAA", family: "PFAS", matrix: "serum", type: "single", var: "LBXMPAH", lc_var: "LBDMPAHL", dtxsid: "DTXSID10624392", label: "MeFOSAA"}
+  # Urinary Phenols & Parabens (ng/mL)
+  - {id: "BPA", family: "Phenols", matrix: "urine", type: "single", var: "URXBPH", lc_var: "URDBPHLC", dtxsid: "DTXSID7020182", label: "Bisphenol A"}
+  - {id: "BPS", family: "Phenols", matrix: "urine", type: "single", var: "URXBPS", lc_var: "URDBPSLC", dtxsid: "DTXSID3022409", label: "Bisphenol S"}
+  - {id: "BPF", family: "Phenols", matrix: "urine", type: "single", var: "URXBPF", lc_var: "URDBPFLC", dtxsid: "DTXSID9022445", label: "Bisphenol F"}
+  - {id: "BP3", family: "Phenols", matrix: "urine", type: "single", var: "URXBP3", lc_var: "URDBP3LC", dtxsid: "DTXSID3022405", label: "Benzophenone-3"}
+  - {id: "TCS", family: "Phenols", matrix: "urine", type: "single", var: "URXTRS", lc_var: "URDTRSLC", dtxsid: "DTXSID5032498", label: "Triclosan"}
+  - {id: "MPB", family: "Phenols", matrix: "urine", type: "single", var: "URXMPB", lc_var: "URDMPBLC", dtxsid: "DTXSID4022529", label: "Methylparaben"}
+  - {id: "EPB", family: "Phenols", matrix: "urine", type: "single", var: "URXEPB", lc_var: "URDEPBLC", dtxsid: "DTXSID9022528", label: "Ethylparaben"}
+  - {id: "PPB", family: "Phenols", matrix: "urine", type: "single", var: "URXPPB", lc_var: "URDPPBLC", dtxsid: "DTXSID4022527", label: "Propylparaben"}
+  - {id: "DCP25", family: "Phenols", matrix: "urine", type: "single", var: "URX14D", lc_var: "URD14DLC", dtxsid: "DTXSID7025003", label: "2,5-Dichlorophenol"}
+  - {id: "DCP24", family: "Phenols", matrix: "urine", type: "single", var: "URXDCB", lc_var: "URDDCBLC", dtxsid: "DTXSID7020439", label: "2,4-Dichlorophenol"}
+  # Urinary Phthalates (ng/mL; sum_DEHP in umol/L -> nmol/L)
+  - {id: "sum_DEHP", family: "Phthalates", matrix: "urine", type: "molar_sum_nmol_L", vars: ["URXMHP", "URXMHH", "URXMOH", "URXECP"], lc_vars: ["URDMHPLC", "URDMHHLC", "URDMOHLC", "URDECPLC"], mws: [278.34, 294.34, 292.33, 308.33], dtxsid: "DTXSID5020607", label: "Sum DEHP (molar)"}
+  - {id: "MBP", family: "Phthalates", matrix: "urine", type: "single", var: "URXMBP", lc_var: "URDMBPLC", dtxsid: "DTXSID4040002", label: "MBP"}
+  - {id: "MiBP", family: "Phthalates", matrix: "urine", type: "single", var: "URXMIB", lc_var: "URDMIBLC", dtxsid: "DTXSID5052701", label: "MiBP"}
+  - {id: "MBzP", family: "Phthalates", matrix: "urine", type: "single", var: "URXMZP", lc_var: "URDMZPLC", dtxsid: "DTXSID9043938", label: "MBzP"}
+  - {id: "MEP", family: "Phthalates", matrix: "urine", type: "single", var: "URXMEP", lc_var: "URDMEPLC", dtxsid: "DTXSID3052696", label: "MEP"}
+  - {id: "MCOP", family: "Phthalates", matrix: "urine", type: "single", var: "URXCOP", lc_var: "URDCOPLC", dtxsid: "DTXSID0044070", label: "MCOP"}
+  - {id: "MCNP", family: "Phthalates", matrix: "urine", type: "single", var: "URXCNP", lc_var: "URDCNPLC", dtxsid: "DTXSID8044068", label: "MCNP"}
+  - {id: "MCPP", family: "Phthalates", matrix: "urine", type: "single", var: "URXMC1", lc_var: "URDMC1LC", dtxsid: "DTXSID5044067", label: "MCPP"}
+  # Urinary Pesticides (UPHOPM ug/L, OPD ng/mL)
+  - {id: "D24", family: "Pesticides", matrix: "urine", type: "single", var: "URX24D", lc_var: "URD24DLC", dtxsid: "DTXSID0020442", label: "2,4-D"}
+  - {id: "TCPy", family: "Pesticides", matrix: "urine", type: "single", var: "URXCPM", lc_var: "URDCPMLC", dtxsid: "DTXSID7038317", label: "TCPy (chlorpyrifos met.)"}
+  - {id: "PBA3", family: "Pesticides", matrix: "urine", type: "single", var: "URXOPM", lc_var: "URDOPMLC", dtxsid: "DTXSID1038321", label: "3-PBA (pyrethroid met.)"}
+  - {id: "pNP", family: "Pesticides", matrix: "urine", type: "single", var: "URXPAR", lc_var: "URDPARLC", dtxsid: "DTXSID0021834", label: "para-Nitrophenol"}
+  - {id: "transDCCA", family: "Pesticides", matrix: "urine", type: "single", var: "URXTCC", lc_var: "URDTCCLC", dtxsid: "DTXSID3044071", label: "trans-DCCA"}
+  - {id: "sum_DMP", family: "Pesticides", matrix: "urine", type: "molar_sum_nmol_L", vars: ["URXOP1", "URXOP3", "URXOP5"], lc_vars: ["URDOP1LC", "URDOP3LC", "URDOP5LC"], mws: [126.05, 142.11, 158.18], dtxsid: "DTXSID4020458", label: "Sum DMP (OP dialkyl)"}
+  - {id: "sum_DEP", family: "Pesticides", matrix: "urine", type: "molar_sum_nmol_L", vars: ["URXOP2", "URXOP4", "URXOP6"], lc_vars: ["URDOP2LC", "URDOP4LC", "URDOP6LC"], mws: [154.10, 170.17, 186.23], dtxsid: "DTXSID4020458", label: "Sum DEP (OP dialkyl)"}
+
+extension_candidates:
+  - {id: "Glyphosate", family: "Pesticides", matrix: "urine", type: "single", var: "SSGLYP", lc_var: "SSGLYPL", dtxsid: "DTXSID1024122", label: "Glyphosate"}
+  - {id: "OH_Imid", family: "Pesticides", matrix: "urine", type: "single", var: "SSOHIM", lc_var: "SSOHIMLC", dtxsid: "DTXSID5032442", label: "5-OH-Imidacloprid"}
+  - {id: "N_des_Acet", family: "Pesticides", matrix: "urine", type: "single", var: "SSAND", lc_var: "SSANDLC", dtxsid: "DTXSID0034300", label: "N-Desmethyl-acetamiprid"}
+
+primary_outcomes:
+  - {id: "log_hscrp", label: "log(hs-CRP, mg/L)", fasting: false, family: "inflammation"}
+  - {id: "log_homair", label: "log(HOMA-IR)", fasting: true, family: "metabolic"}
+  - {id: "log_alt", label: "log(ALT, U/L)", fasting: false, family: "hepatic"}
+  - {id: "log_ggt", label: "log(GGT, U/L)", fasting: false, family: "hepatic"}
+  - {id: "non_hdl", label: "Non-HDL Cholesterol (mg/dL)", fasting: false, family: "lipid"}
+
+detection_threshold_continuous: 0.60
+detection_threshold_binary: 0.30

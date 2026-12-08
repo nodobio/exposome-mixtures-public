@@ -1,0 +1,31 @@
+{
+  "title": "exposome-mixtures-public: Reproducible Workflow for Human Pesticide and EDC Mixture Co-Exposure, Bioassay Convergence, and Cumulative PBPK Hazard Index Analysis",
+  "upload_type": "software",
+  "license": "MIT",
+  "access_right": "open",
+  "version": "0.1.0",
+  "publication_date": "2026-12-08",
+  "description": "Clean-room Python 3.12 reproducible pipeline evaluating real-world human co-exposure to pesticide and endocrine-disrupting chemical (EDC) mixtures across CDC NHANES cycles, mechanistic convergence in cytotoxicity-filtered US EPA ToxCast invitrodb v4.3 and human CTD gene interactions, and passive published toxicokinetic/PBPK modeling (httk v3.0.0) to quantify single-chemical versus cumulative mixture regulatory risk underestimation.",
+  "creators": [
+    {
+      "name": "Estrada Cendón, Jorge Luis",
+      "affiliation": "Benemérita Universidad Autónoma de Puebla (BUAP)"
+    }
+  ],
+  "keywords": [
+    "exposome",
+    "chemical mixtures",
+    "biomonitoring",
+    "NHANES",
+    "ToxCast",
+    "CompTox",
+    "CTD",
+    "PBPK",
+    "toxicokinetics",
+    "httk",
+    "Hazard Index",
+    "endocrine disrupting chemicals",
+    "pesticides"
+  ],
+  "language": "eng"
+}

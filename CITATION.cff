@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "exposome-mixtures-public: Human Co-Exposure, Bioassay Convergence, and Cumulative PBPK Risk Underestimation of Pesticide and EDC Mixtures"
+message: "If you use this software or reproducible workflow, please cite it using the metadata below."
+type: software
+license: MIT
+version: 0.1.0
+date-released: "2026-12-08"
+authors:
+  - family-names: "Estrada Cendón"
+    given-names: "Jorge Luis"
+    affiliation: "Benemérita Universidad Autónoma de Puebla (BUAP)"
+    email: "jorge.estrada@correo.buap.mx"
+keywords:
+  - exposome
+  - chemical mixtures
+  - NHANES
+  - ToxCast
+  - CTD
+  - PBPK
+  - toxicokinetics
+  - Hazard Index
+  - bioactivity-to-exposure ratio
+  - endocrine disrupting chemicals
+  - pesticides

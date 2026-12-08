@@ -1,0 +1,344 @@
+# Curated 34-chemical panel (parents and key metabolites mapped to NHANES biomarkers)
+# Strictly public identifiers (EPA CompTox DTXSID and CASRN). Deterministic audit seed: 20261208.
+schema_version: "1.0"
+panel_name: "nhanes_toxcast_ctd_34_chemicals"
+total_chemicals: 34
+seed: 20261208
+
+chemicals:
+  # --- PFAS (6) ---
+  - dtxsid: "DTXSID8031865"
+    casrn: "335-67-1"
+    name: "Perfluorooctanoic acid"
+    short_name: "PFOA"
+    family: "PFAS"
+    role: "parent"
+    persistence: "persistent"
+    nhanes_codes: ["LBXNFOA", "LBXBFOA"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID3031864"
+    casrn: "1763-23-1"
+    name: "Perfluorooctanesulfonic acid"
+    short_name: "PFOS"
+    family: "PFAS"
+    role: "parent"
+    persistence: "persistent"
+    nhanes_codes: ["LBXNFOS", "LBXMFOS"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID8031863"
+    casrn: "375-95-1"
+    name: "Perfluorononanoic acid"
+    short_name: "PFNA"
+    family: "PFAS"
+    role: "parent"
+    persistence: "persistent"
+    nhanes_codes: ["LBXPFNA"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID7040150"
+    casrn: "355-46-4"
+    name: "Perfluorohexanesulfonic acid"
+    short_name: "PFHxS"
+    family: "PFAS"
+    role: "parent"
+    persistence: "persistent"
+    nhanes_codes: ["LBXPFHS"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID3031860"
+    casrn: "335-76-2"
+    name: "Perfluorodecanoic acid"
+    short_name: "PFDA"
+    family: "PFAS"
+    role: "parent"
+    persistence: "persistent"
+    nhanes_codes: ["LBXPFDE"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID8047553"
+    casrn: "2058-94-8"
+    name: "Perfluoroundecanoic acid"
+    short_name: "PFUnDA"
+    family: "PFAS"
+    role: "parent"
+    persistence: "persistent"
+    nhanes_codes: ["LBXPFUA"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["C586085"]
+    synonyms: ["perfluoroundecanoic acid", "heneicosafluoroundecanoic acid"]
+
+  # --- Phenols / UV filters (6) ---
+  - dtxsid: "DTXSID7020182"
+    casrn: "80-05-7"
+    name: "Bisphenol A"
+    short_name: "BPA"
+    family: "phenols_uv"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXBPH"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID3022409"
+    casrn: "80-09-1"
+    name: "Bisphenol S"
+    short_name: "BPS"
+    family: "phenols_uv"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXBPS"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["C543008"]
+    synonyms: ["bisphenol s", "4,4'-sulfonyldiphenol"]
+  - dtxsid: "DTXSID9022445"
+    casrn: "620-92-8"
+    name: "Bisphenol F"
+    short_name: "BPF"
+    family: "phenols_uv"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXBPF"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["C000611646", "C008745"]
+    synonyms: ["bisphenol f", "4,4'-bisphenol f", "4,4'-methylenediphenol"]
+  - dtxsid: "DTXSID3022405"
+    casrn: "131-57-7"
+    name: "Benzophenone-3"
+    short_name: "BP-3"
+    family: "phenols_uv"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXBP3"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID5032498"
+    casrn: "3380-34-5"
+    name: "Triclosan"
+    short_name: "TCS"
+    family: "phenols_uv"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXTRS"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID7025003"
+    casrn: "583-78-8"
+    name: "2,5-Dichlorophenol"
+    short_name: "2,5-DCP"
+    family: "phenols_uv"
+    role: "parent_or_metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URX14D"]
+    parent_dtxsid: null
+
+  # --- Parabens (2) ---
+  - dtxsid: "DTXSID4022529"
+    casrn: "99-76-3"
+    name: "Methylparaben"
+    short_name: "MePB"
+    family: "parabens"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMPB"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID4022527"
+    casrn: "94-13-3"
+    name: "Propylparaben"
+    short_name: "PrPB"
+    family: "parabens"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXPPB"]
+    parent_dtxsid: null
+
+  # --- Phthalates (10: 5 parents + 5 primary monoester metabolites) ---
+  - dtxsid: "DTXSID5020607"
+    casrn: "117-81-7"
+    name: "Di(2-ethylhexyl) phthalate"
+    short_name: "DEHP"
+    family: "phthalates"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMHP", "URXMHH", "URXMOH", "URXECP"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID2025680"
+    casrn: "4376-20-9"
+    name: "Mono(2-ethylhexyl) phthalate"
+    short_name: "MEHP"
+    family: "phthalates"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMHP"]
+    parent_dtxsid: "DTXSID5020607"
+  - dtxsid: "DTXSID2021781"
+    casrn: "84-74-2"
+    name: "Dibutyl phthalate"
+    short_name: "DBP"
+    family: "phthalates"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMBP"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID4040002"
+    casrn: "131-70-4"
+    name: "Monobutyl phthalate"
+    short_name: "MBP"
+    family: "phthalates"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMBP"]
+    parent_dtxsid: "DTXSID2021781"
+  - dtxsid: "DTXSID3020205"
+    casrn: "85-68-7"
+    name: "Benzyl butyl phthalate"
+    short_name: "BBzP"
+    family: "phthalates"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMZP"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID9043938"
+    casrn: "2528-16-7"
+    name: "Monobenzyl phthalate"
+    short_name: "MBzP"
+    family: "phthalates"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMZP"]
+    parent_dtxsid: "DTXSID3020205"
+  - dtxsid: "DTXSID7021780"
+    casrn: "84-66-2"
+    name: "Diethyl phthalate"
+    short_name: "DEP"
+    family: "phthalates"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMEP"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID3052696"
+    casrn: "2306-33-4"
+    name: "Monoethyl phthalate"
+    short_name: "MEP"
+    family: "phthalates"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMEP"]
+    parent_dtxsid: "DTXSID7021780"
+    ctd_mesh_ids: ["C581825"]
+    synonyms: ["monoethyl phthalate", "mono-ethyl phthalate"]
+  - dtxsid: "DTXSID9022522"
+    casrn: "84-69-5"
+    name: "Diisobutyl phthalate"
+    short_name: "DiBP"
+    family: "phthalates"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMIB"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID5052701"
+    casrn: "30833-53-5"
+    name: "Monoisobutyl phthalate"
+    short_name: "MiBP"
+    family: "phthalates"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXMIB"]
+    parent_dtxsid: "DTXSID9022522"
+    ctd_mesh_ids: ["C575690"]
+    synonyms: ["monoisobutyl phthalate", "mono-isobutyl phthalate"]
+
+  # --- Pesticides (10: 8 parents + 2 key metabolites) ---
+  - dtxsid: "DTXSID4020458"
+    casrn: "2921-88-2"
+    name: "Chlorpyrifos"
+    short_name: "CPF"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXCPM"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID7038317"
+    casrn: "6515-38-4"
+    name: "3,5,6-Trichloro-2-pyridinol"
+    short_name: "TCPy"
+    family: "pesticides"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXCPM"]
+    parent_dtxsid: "DTXSID4020458"
+  - dtxsid: "DTXSID0020442"
+    casrn: "94-75-7"
+    name: "2,4-Dichlorophenoxyacetic acid"
+    short_name: "2,4-D"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URX24D"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID8022292"
+    casrn: "52645-53-1"
+    name: "Permethrin"
+    short_name: "PERM"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXOPM"]
+    parent_dtxsid: null
+  - dtxsid: "DTXSID8020381"
+    casrn: "52918-63-5"
+    name: "Deltamethrin"
+    short_name: "DELT"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXOPM"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["C017180"]
+    synonyms: ["deltamethrin", "decamethrin"]
+  - dtxsid: "DTXSID1038321"
+    casrn: "3739-38-6"
+    name: "3-Phenoxybenzoic acid"
+    short_name: "3-PBA"
+    family: "pesticides"
+    role: "metabolite"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXOPM"]
+    parent_dtxsid: "DTXSID8022292"
+    ctd_mesh_ids: ["C017618"]
+    synonyms: ["3-phenoxybenzoic acid"]
+  - dtxsid: "DTXSID1024122"
+    casrn: "1071-83-6"
+    name: "Glyphosate"
+    short_name: "GLY"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["SSGLYP"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["D000097797"]
+    synonyms: ["glyphosate"]
+  - dtxsid: "DTXSID5032442"
+    casrn: "138261-41-3"
+    name: "Imidacloprid"
+    short_name: "IMI"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["SSOHIM"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["C082359"]
+    alt_casrns: ["105827-78-9"]
+    synonyms: ["imidacloprid"]
+  - dtxsid: "DTXSID0034300"
+    casrn: "135410-20-7"
+    name: "Acetamiprid"
+    short_name: "ACE"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["SSAND"]
+    parent_dtxsid: null
+    ctd_mesh_ids: ["C464485"]
+    synonyms: ["acetamiprid"]
+  - dtxsid: "DTXSID9020112"
+    casrn: "1912-24-9"
+    name: "Atrazine"
+    short_name: "ATZ"
+    family: "pesticides"
+    role: "parent"
+    persistence: "non_persistent"
+    nhanes_codes: ["URXATC"]
+    parent_dtxsid: null

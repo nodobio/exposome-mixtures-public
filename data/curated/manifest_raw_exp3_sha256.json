@@ -1,0 +1,21 @@
+{
+  "catalog_merkle_sha256": "664bb2232e13a84cf35d2e19dae6b9a43d5a97434446dbab801b76110ac4a32a",
+  "dataset": "exp3_raw",
+  "file_count": 1,
+  "files": [
+    {
+      "bytes": 4264792,
+      "cached": true,
+      "filename": "httk_3.0.0.tar.gz",
+      "method": "GET",
+      "relative_path": "data/raw_exp3/httk_3.0.0.tar.gz",
+      "retrieved_utc": "2026-12-08T21:28:08.589734Z",
+      "sha256": "46666f78a491565676882b17e900c015e43449cc30ea041ee7b714c6dd7b9f8e",
+      "status_code": 200,
+      "url": "https://cran.r-project.org/src/contrib/httk_3.0.0.tar.gz"
+    }
+  ],
+  "generated_utc": "2026-12-08T21:28:08.591379Z",
+  "source": "CRAN httk 3.0.0 source tarball",
+  "total_bytes": 4264792
+}

@@ -1,0 +1,174 @@
+dtxsid,casrn,short_name,chemical_name,family,role,ctd_mesh_ids,gene_symbol,ncbi_gene_id,pathway_module,organism_id,n_interaction_records,n_unique_pmids,n_increases_expression,n_decreases_expression,n_affects_binding,n_affects_activity,dominant_direction,sample_pmids
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,HK2,3099,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,34186270
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,HK2,3099,glycolysis_lactate,9606,2,2,1,0,0,0,affects_expression,30903817;34186270
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C000611646,HK2,3099,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,34186270
+DTXSID2021781,84-74-2,DBP,Dibutyl phthalate,phthalates,parent,D003993,HK2,3099,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,37703926
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,HK2,3099,glycolysis_lactate,9606,1,1,0,1,0,0,decreases_expression,37703926
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,LDHA,3939,glycolysis_lactate,9606,2,2,1,1,0,0,decreases_expression,38701644;40419075
+DTXSID8031863,375-95-1,PFNA,Perfluorononanoic acid,PFAS,parent,C101816,LDHA,3939,glycolysis_lactate,9606,1,1,0,1,0,0,decreases_expression,32588087
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,LDHA,3939,glycolysis_lactate,9606,1,1,0,1,0,0,decreases_expression,36326898
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,LDHA,3939,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,34186270
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,LDHA,3939,glycolysis_lactate,9606,6,6,2,2,1,0,decreases_expression,29275510;30903817;33024228;33670352;34186270;37080528
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C000611646,LDHA,3939,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,34186270
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,LDHA,3939,glycolysis_lactate,9606,2,1,0,0,0,0,other_interaction,33159713
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,LDHA,3939,glycolysis_lactate,9606,2,1,1,1,0,0,decreases_expression,31163220
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,PFKFB3,5209,glycolysis_lactate,9606,1,1,0,1,0,0,decreases_expression,40865780
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,PFKFB3,5209,glycolysis_lactate,9606,1,1,0,0,0,0,affects_expression,30903817
+DTXSID8031863,375-95-1,PFNA,Perfluorononanoic acid,PFAS,parent,C101816,SLC16A1,6566,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,32588087
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,SLC16A1,6566,glycolysis_lactate,9606,1,1,1,0,0,0,increases_expression,34186270
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,SLC16A1,6566,glycolysis_lactate,9606,4,4,1,2,0,0,decreases_expression,20678512;31601247;34186270;37567409
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,EP300,2033,histone_acylation,9606,1,1,0,1,0,0,decreases_expression,31295307
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,EP300,2033,histone_acylation,9606,6,5,0,0,6,0,affects_binding,24533973;25088689;25725483;27182052;28751236
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,EP300,2033,histone_acylation,9606,1,1,0,0,1,0,affects_binding,20123618
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,HDAC1,3065,histone_acylation,9606,1,1,0,1,0,0,decreases_expression,31295307
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,HDAC1,3065,histone_acylation,9606,2,2,0,0,0,0,affects_expression,30903817;33670352
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,HDAC3,8841,histone_acylation,9606,1,1,1,0,0,0,increases_expression,41654163
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,HDAC3,8841,histone_acylation,9606,1,1,1,0,0,0,increases_expression,33803994
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,HDAC3,8841,histone_acylation,9606,2,2,0,1,0,0,affects_expression,29275510;30903817
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,HDAC3,8841,histone_acylation,9606,1,1,0,1,0,0,decreases_expression,38685446
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,AHR,196,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,40419075
+DTXSID0034300,135410-20-7,ACE,Acetamiprid,pesticides,parent,C464485,AHR,196,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,41186780
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,AHR,196,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,35457321
+DTXSID4020458,2921-88-2,CPF,Chlorpyrifos,pesticides,parent,D004390,AHR,196,nuclear_hypoxia,9606,4,4,2,1,1,0,increases_expression,14636698;32156659;32171938;39284535
+DTXSID5032442,138261-41-3,IMI,Imidacloprid,pesticides,parent,C082359,AHR,196,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,35457321
+DTXSID9020112,1912-24-9,ATZ,Atrazine,pesticides,parent,D001280,AHR,196,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,22378314
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,AHR,196,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,30510588
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,AHR,196,nuclear_hypoxia,9606,7,7,2,1,2,1,increases_expression,20436506;24563381;26196221;29275510;31601247;32763284;38200540
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C008745,AHR,196,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,24563381
+DTXSID2021781,84-74-2,DBP,Dibutyl phthalate,phthalates,parent,D003993,AHR,196,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,23220035
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,AHR,196,nuclear_hypoxia,9606,6,2,4,0,1,0,increases_expression,28381288;33027880
+DTXSID3020205,85-68-7,BBzP,Benzyl butyl phthalate,phthalates,parent,C027561,AHR,196,nuclear_hypoxia,9606,19,4,11,0,4,0,increases_expression,22138065;23220035;25081364;27129165
+DTXSID4040002,131-70-4,MBP,Monobutyl phthalate,phthalates,metabolite,C028577,AHR,196,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,28381288
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,AHR,196,nuclear_hypoxia,9606,9,2,2,0,5,0,affects_binding,23220035;34801851
+DTXSID5052701,30833-53-5,MiBP,Monoisobutyl phthalate,phthalates,metabolite,C575690,AHR,196,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,28381288
+DTXSID7021780,84-66-2,DEP,Diethyl phthalate,phthalates,parent,C007379,AHR,196,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,23220035
+DTXSID9043938,2528-16-7,MBzP,Monobenzyl phthalate,phthalates,metabolite,C103325,AHR,196,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,28381288
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,29601859
+DTXSID4022527,94-13-3,PrPB,Propylparaben,parabens,parent,C006068,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,1,decreases_activity,39532263
+DTXSID4022529,99-76-3,MePB,Methylparaben,parabens,parent,C015358,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,1,decreases_activity,39532263
+DTXSID0020442,94-75-7,"2,4-D","2,4-Dichlorophenoxyacetic acid",pesticides,parent,D015084,AR,367,nuclear_hypoxia,9606,2,1,0,0,1,1,affects_binding,16107550
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,AR,367,nuclear_hypoxia,9606,2,2,0,0,0,1,affects_expression,19539684;35457321
+DTXSID1038321,3739-38-6,3-PBA,3-Phenoxybenzoic acid,pesticides,metabolite,C017618,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,1,decreases_activity,20410157
+DTXSID4020458,2921-88-2,CPF,Chlorpyrifos,pesticides,parent,D004390,AR,367,nuclear_hypoxia,9606,3,3,1,0,1,1,affects_binding,28728110;34352351;35457321
+DTXSID5032442,138261-41-3,IMI,Imidacloprid,pesticides,parent,C082359,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,35457321
+DTXSID7038317,6515-38-4,TCPy,"3,5,6-Trichloro-2-pyridinol",pesticides,metabolite,C012587,AR,367,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,34352351
+DTXSID8020381,52918-63-5,DELT,Deltamethrin,pesticides,parent,C017180,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,1,decreases_activity,20410157
+DTXSID8022292,52645-53-1,PERM,Permethrin,pesticides,parent,D026023,AR,367,nuclear_hypoxia,9606,3,4,0,0,0,3,increases_activity,16621434;17980950;20410157;28803809
+DTXSID3022405,131-57-7,BP-3,Benzophenone-3,phenols_uv,parent,C005290,AR,367,nuclear_hypoxia,9606,2,3,0,0,1,1,affects_binding,12730620;15537743;15950433
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,AR,367,nuclear_hypoxia,9606,16,6,0,0,15,1,affects_binding,23714657;24563381;27561732;28751236;29392883;33049310
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,AR,367,nuclear_hypoxia,9606,5,5,0,0,3,2,affects_binding,18324785;20943248;27436773;28728110;29427707
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,AR,367,nuclear_hypoxia,9606,77,40,3,3,63,7,affects_binding,9846162;11403899;12161000;15084347;15110108;15159206;15665279;16169144;16893599;18007998
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C008745,AR,367,nuclear_hypoxia,9606,6,7,1,0,2,3,affects_binding,15110108;18973785;24563381;25576683;27561732;29392883;30582956
+DTXSID2021781,84-74-2,DBP,Dibutyl phthalate,phthalates,parent,D003993,AR,367,nuclear_hypoxia,9606,7,6,0,1,1,4,increases_activity,15840436;19643168;20943248;26867867;28571686;38184977
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,AR,367,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,26710974
+DTXSID3020205,85-68-7,BBzP,Benzyl butyl phthalate,phthalates,parent,C027561,AR,367,nuclear_hypoxia,9606,4,5,0,0,2,2,affects_binding,9846162;15840436;20943248;28571686;29162470
+DTXSID4040002,131-70-4,MBP,Monobutyl phthalate,phthalates,metabolite,C028577,AR,367,nuclear_hypoxia,9606,4,2,0,1,0,3,increases_activity,19643168;26922907
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,AR,367,nuclear_hypoxia,9606,7,5,1,1,2,3,increases_activity,19643168;20943248;25369342;28571686;36774801
+DTXSID7021780,84-66-2,DEP,Diethyl phthalate,phthalates,parent,C007379,AR,367,nuclear_hypoxia,9606,2,2,0,0,1,1,affects_binding,20943248;28571686
+DTXSID9022522,84-69-5,DiBP,Diisobutyl phthalate,phthalates,parent,C025605,AR,367,nuclear_hypoxia,9606,2,2,0,0,1,1,affects_binding,15840436;28571686
+DTXSID9043938,2528-16-7,MBzP,Monobenzyl phthalate,phthalates,metabolite,C103325,AR,367,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,28571686
+DTXSID9020112,1912-24-9,ATZ,Atrazine,pesticides,parent,D001280,ARNT,405,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,22378314
+DTXSID3020205,85-68-7,BBzP,Benzyl butyl phthalate,phthalates,parent,C027561,ARNT,405,nuclear_hypoxia,9606,8,2,6,0,2,0,increases_expression,22138065;27129165
+DTXSID3031860,335-76-2,PFDA,Perfluorodecanoic acid,PFAS,parent,C036567,ESR1,2099,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,21163906
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,ESR1,2099,nuclear_hypoxia,9606,3,4,1,0,2,0,affects_binding,21163906;22269386;33111528;40216312
+DTXSID7040150,355-46-4,PFHxS,Perfluorohexanesulfonic acid,PFAS,parent,C471071,ESR1,2099,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33111528
+DTXSID8031863,375-95-1,PFNA,Perfluorononanoic acid,PFAS,parent,C101816,ESR1,2099,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,21163906
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,ESR1,2099,nuclear_hypoxia,9606,3,4,1,1,1,0,affects_binding,21163906;25868421;33049310;40216312
+DTXSID8047553,2058-94-8,PFUnDA,Perfluoroundecanoic acid,PFAS,parent,C586085,ESR1,2099,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,21163906
+DTXSID4022527,94-13-3,PrPB,Propylparaben,parabens,parent,C006068,ESR1,2099,nuclear_hypoxia,9606,6,6,2,0,2,2,increases_activity,11193391;19063592;22562034;23567241;25128701;33049310
+DTXSID4022529,99-76-3,MePB,Methylparaben,parabens,parent,C015358,ESR1,2099,nuclear_hypoxia,9606,3,2,2,0,0,1,increases_expression,22562034;25128701
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,ESR1,2099,nuclear_hypoxia,9606,9,5,4,0,0,2,increases_expression,23756170;28711546;29890199;35377194;35457321
+DTXSID1038321,3739-38-6,3-PBA,3-Phenoxybenzoic acid,pesticides,metabolite,C017618,ESR1,2099,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,24388911
+DTXSID4020458,2921-88-2,CPF,Chlorpyrifos,pesticides,parent,D004390,ESR1,2099,nuclear_hypoxia,9606,7,7,1,1,0,4,increases_activity,15064155;22562034;26812056;28728110;31472362;32171938;35457321
+DTXSID5032442,138261-41-3,IMI,Imidacloprid,pesticides,parent,C082359,ESR1,2099,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,35457321
+DTXSID8022292,52645-53-1,PERM,Permethrin,pesticides,parent,D026023,ESR1,2099,nuclear_hypoxia,9606,7,7,1,1,4,1,affects_binding,15064155;16395479;20397420;20574910;24388911;32278787;33049310
+DTXSID9020112,1912-24-9,ATZ,Atrazine,pesticides,parent,D001280,ESR1,2099,nuclear_hypoxia,9606,6,4,3,0,3,0,affects_binding,8858116;14579009;25616260;40216312
+DTXSID3022405,131-57-7,BP-3,Benzophenone-3,phenols_uv,parent,C005290,ESR1,2099,nuclear_hypoxia,9606,2,3,0,0,2,0,affects_binding,16079615;33049310;37696476
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,ESR1,2099,nuclear_hypoxia,9606,59,21,8,4,39,3,affects_binding,23562765;23714657;27213244;27633901;28591870;29389661;29392883;30143207;30582956;31388671
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,ESR1,2099,nuclear_hypoxia,9606,6,5,1,2,2,1,affects_binding,17992702;18795164;24684733;24740835;33049310
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,ESR1,2099,nuclear_hypoxia,9606,201,169,44,22,90,20,affects_binding,9751507;10964929;11145352;11162928;11258963;11335189;11354909;11465389;11485867;11518614
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C000611646;C008745,ESR1,2099,nuclear_hypoxia,9606,13,13,5,1,4,3,increases_expression,15110108;18973785;28591870;29392883;30195206;30582956;31195007;31388671;31836225;31995776
+DTXSID2021781,84-74-2,DBP,Dibutyl phthalate,phthalates,parent,D003993,ESR1,2099,nuclear_hypoxia,9606,8,10,0,1,4,2,affects_binding,15464722;15840436;16326419;19913605;20822795;27633901;28571686;29162470;33049310;35028925
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,ESR1,2099,nuclear_hypoxia,9606,10,5,4,0,1,0,affects_expression,31771930;33049310;33631300;38042133;40216312
+DTXSID3020205,85-68-7,BBzP,Benzyl butyl phthalate,phthalates,parent,C027561,ESR1,2099,nuclear_hypoxia,9606,11,10,0,4,3,2,decreases_expression,15840436;16326419;19913605;20822795;22467034;22949852;28571686;29162470;30851587;33049310
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,ESR1,2099,nuclear_hypoxia,9606,18,15,6,5,4,3,increases_expression,15840436;16756374;20382090;27633901;28571686;29162470;30720231;30769184;30851587;33049310
+DTXSID7021780,84-66-2,DEP,Diethyl phthalate,phthalates,parent,C007379,ESR1,2099,nuclear_hypoxia,9606,3,2,0,0,3,0,affects_binding,15464722;24994688
+DTXSID9022522,84-69-5,DiBP,Diisobutyl phthalate,phthalates,parent,C025605,ESR1,2099,nuclear_hypoxia,9606,4,3,0,0,2,2,affects_binding,15840436;27633901;28571686
+DTXSID9043938,2528-16-7,MBzP,Monobenzyl phthalate,phthalates,metabolite,C103325,ESR1,2099,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,28571686
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,29601859
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,ESR2,2100,nuclear_hypoxia,9606,2,2,0,0,1,1,affects_binding,29601859;33049310
+DTXSID4022527,94-13-3,PrPB,Propylparaben,parabens,parent,C006068,ESR2,2100,nuclear_hypoxia,9606,4,4,2,0,2,0,affects_binding,11193391;23567241;25128701;33049310
+DTXSID4022529,99-76-3,MePB,Methylparaben,parabens,parent,C015358,ESR2,2100,nuclear_hypoxia,9606,2,1,2,0,0,0,increases_expression,25128701
+DTXSID1024122,1071-83-6,GLY,Glyphosate,pesticides,parent,D000097797,ESR2,2100,nuclear_hypoxia,9606,2,2,1,0,0,0,affects_expression,23756170;35457321
+DTXSID4020458,2921-88-2,CPF,Chlorpyrifos,pesticides,parent,D004390,ESR2,2100,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,35457321
+DTXSID5032442,138261-41-3,IMI,Imidacloprid,pesticides,parent,C082359,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,0,0,affects_expression,35457321
+DTXSID8022292,52645-53-1,PERM,Permethrin,pesticides,parent,D026023,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID9020112,1912-24-9,ATZ,Atrazine,pesticides,parent,D001280,ESR2,2100,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,18585445
+DTXSID3022405,131-57-7,BP-3,Benzophenone-3,phenols_uv,parent,C005290,ESR2,2100,nuclear_hypoxia,9606,1,2,0,0,1,0,affects_binding,16079615;33049310
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,ESR2,2100,nuclear_hypoxia,9606,8,8,3,1,1,1,increases_expression,23714657;27633901;30582956;33049310;34831106;36565802;37234927;38301581
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,17992702
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,ESR2,2100,nuclear_hypoxia,9606,46,72,10,5,22,4,affects_binding,9751507;10964929;11258963;11335189;11518614;12161000;12224631;12402979;12737316;12765243
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C000611646;C008745,ESR2,2100,nuclear_hypoxia,9606,5,6,1,1,2,1,affects_binding,18973785;30582956;31195007;31388671;31836225;34831106
+DTXSID2021781,84-74-2,DBP,Dibutyl phthalate,phthalates,parent,D003993,ESR2,2100,nuclear_hypoxia,9606,2,2,0,0,1,1,affects_binding,15464722;28571686
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID3020205,85-68-7,BBzP,Benzyl butyl phthalate,phthalates,parent,C027561,ESR2,2100,nuclear_hypoxia,9606,6,4,1,0,3,2,affects_binding,15840436;19913605;28571686;31016752
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,ESR2,2100,nuclear_hypoxia,9606,6,5,1,2,2,1,affects_binding,15840436;27633901;28571686;35263089;40216312
+DTXSID7021780,84-66-2,DEP,Diethyl phthalate,phthalates,parent,C007379,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,15464722
+DTXSID9022522,84-69-5,DiBP,Diisobutyl phthalate,phthalates,parent,C025605,ESR2,2100,nuclear_hypoxia,9606,3,2,0,0,1,2,increases_activity,27633901;28571686
+DTXSID9043938,2528-16-7,MBzP,Monobenzyl phthalate,phthalates,metabolite,C103325,ESR2,2100,nuclear_hypoxia,9606,1,1,0,0,0,1,increases_activity,28571686
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,HIF1A,3091,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,40419075
+DTXSID8031863,375-95-1,PFNA,Perfluorononanoic acid,PFAS,parent,C101816,HIF1A,3091,nuclear_hypoxia,9606,1,1,0,0,0,0,other_interaction,35266797
+DTXSID4020458,2921-88-2,CPF,Chlorpyrifos,pesticides,parent,D004390,HIF1A,3091,nuclear_hypoxia,9606,3,2,2,1,0,0,increases_expression,31509763;38844257
+DTXSID3022405,131-57-7,BP-3,Benzophenone-3,phenols_uv,parent,C005290,HIF1A,3091,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,36581016
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,HIF1A,3091,nuclear_hypoxia,9606,8,5,4,1,0,0,increases_expression,15147973;25047013;28964603;33391824;37080528
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,HIF1A,3091,nuclear_hypoxia,9606,4,1,4,0,0,0,increases_expression,41780712
+DTXSID3031860,335-76-2,PFDA,Perfluorodecanoic acid,PFAS,parent,C036567,PPARG,5468,nuclear_hypoxia,9606,2,3,1,0,0,1,increases_activity,23391484;24998974;35337807
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,PPARG,5468,nuclear_hypoxia,9606,8,12,2,2,2,1,affects_binding,22269386;24998974;26548598;28558994;30738844;32790152;33049310;35337807;35752307;38701644
+DTXSID7040150,355-46-4,PFHxS,Perfluorohexanesulfonic acid,PFAS,parent,C471071,PPARG,5468,nuclear_hypoxia,9606,2,4,1,0,1,0,affects_binding,24998974;35337807;35752307;40812532
+DTXSID8031863,375-95-1,PFNA,Perfluorononanoic acid,PFAS,parent,C101816,PPARG,5468,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,28558994
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,PPARG,5468,nuclear_hypoxia,9606,8,12,2,2,3,1,affects_binding,16731579;23391484;23978332;24998974;25868421;28558994;32790152;33049310;35337807;35752307
+DTXSID8047553,2058-94-8,PFUnDA,Perfluoroundecanoic acid,PFAS,parent,C586085,PPARG,5468,nuclear_hypoxia,9606,3,3,1,1,1,0,affects_binding,24998974;35337807;41456666
+DTXSID4022527,94-13-3,PrPB,Propylparaben,parabens,parent,C006068,PPARG,5468,nuclear_hypoxia,9606,1,2,0,0,1,0,affects_binding,24155963;33049310
+DTXSID4022529,99-76-3,MePB,Methylparaben,parabens,parent,C015358,PPARG,5468,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,24155963
+DTXSID0034300,135410-20-7,ACE,Acetamiprid,pesticides,parent,C464485,PPARG,5468,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,41186780
+DTXSID4020458,2921-88-2,CPF,Chlorpyrifos,pesticides,parent,D004390,PPARG,5468,nuclear_hypoxia,9606,4,3,0,3,0,0,decreases_expression,24793810;31509763;33540251
+DTXSID8020381,52918-63-5,DELT,Deltamethrin,pesticides,parent,C017180,PPARG,5468,nuclear_hypoxia,9606,1,1,0,1,0,0,decreases_expression,27553674
+DTXSID8022292,52645-53-1,PERM,Permethrin,pesticides,parent,D026023,PPARG,5468,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID3022405,131-57-7,BP-3,Benzophenone-3,phenols_uv,parent,C005290,PPARG,5468,nuclear_hypoxia,9606,4,2,1,0,3,0,affects_binding,32407875;33049310
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,PPARG,5468,nuclear_hypoxia,9606,10,8,5,0,2,3,increases_expression,27003841;27633901;29331639;30138673;31778932;33049310;34186270;36565802
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,PPARG,5468,nuclear_hypoxia,9606,4,4,1,0,2,0,affects_binding,25314719;30510588;31714634;33049310
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,PPARG,5468,nuclear_hypoxia,9606,29,29,15,2,6,1,increases_expression,20064783;21622942;23090578;23843199;24155963;24418828;25143472;27633901;28111160;28483554
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C000611646;C008745,PPARG,5468,nuclear_hypoxia,9606,2,2,0,0,1,1,increases_activity,30138673;34186270
+DTXSID2021781,84-74-2,DBP,Dibutyl phthalate,phthalates,parent,D003993,PPARG,5468,nuclear_hypoxia,9606,8,8,4,0,2,1,increases_expression,23843199;24155963;26172262;27633901;29061543;33049310;36114491;41771476
+DTXSID2025680,4376-20-9,MEHP,Mono(2-ethylhexyl) phthalate,phthalates,metabolite,C016599,PPARG,5468,nuclear_hypoxia,9606,16,20,1,4,3,6,increases_activity,10581215;12927354;16326050;21561829;22205965;23118965;23843199;26172262;27551952;28282128
+DTXSID3020205,85-68-7,BBzP,Benzyl butyl phthalate,phthalates,parent,C027561,PPARG,5468,nuclear_hypoxia,9606,5,7,0,1,3,1,affects_binding,23843199;24155963;26172262;28298639;31016361;32407875;33049310
+DTXSID3052696,2306-33-4,MEP,Monoethyl phthalate,phthalates,metabolite,C581825,PPARG,5468,nuclear_hypoxia,9606,2,2,0,0,1,0,affects_expression,23843199;28381288
+DTXSID4040002,131-70-4,MBP,Monobutyl phthalate,phthalates,metabolite,C028577,PPARG,5468,nuclear_hypoxia,9606,8,6,4,1,2,0,increases_expression,16326050;23843199;28381288;29089286;38048874;41771476
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,PPARG,5468,nuclear_hypoxia,9606,11,11,4,0,4,0,increases_expression,23843199;25314719;26985901;27633901;28025108;29061543;31163220;32407875;33049310;37093692
+DTXSID5052701,30833-53-5,MiBP,Monoisobutyl phthalate,phthalates,metabolite,C575690,PPARG,5468,nuclear_hypoxia,9606,2,1,1,1,0,0,decreases_expression,41456666
+DTXSID7021780,84-66-2,DEP,Diethyl phthalate,phthalates,parent,C007379,PPARG,5468,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,23843199
+DTXSID9022522,84-69-5,DiBP,Diisobutyl phthalate,phthalates,parent,C025605,PPARG,5468,nuclear_hypoxia,9606,3,4,1,0,1,1,affects_binding,24155963;26172262;27633901;29061543
+DTXSID9043938,2528-16-7,MBzP,Monobenzyl phthalate,phthalates,metabolite,C103325,PPARG,5468,nuclear_hypoxia,9606,5,4,2,1,1,1,increases_expression,23843199;27551952;29089286;41456666
+DTXSID3031860,335-76-2,PFDA,Perfluorodecanoic acid,PFAS,parent,C036567,THRA,7067,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,24819616
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,THRA,7067,nuclear_hypoxia,9606,2,2,0,0,2,0,affects_binding,24819616;33049310
+DTXSID8031863,375-95-1,PFNA,Perfluorononanoic acid,PFAS,parent,C101816,THRA,7067,nuclear_hypoxia,9606,2,2,0,1,1,0,affects_binding,24819616;38568856
+DTXSID8031865,335-67-1,PFOA,Perfluorooctanoic acid,PFAS,parent,C023036,THRA,7067,nuclear_hypoxia,9606,2,2,0,0,2,0,affects_binding,24819616;33049310
+DTXSID8047553,2058-94-8,PFUnDA,Perfluoroundecanoic acid,PFAS,parent,C586085,THRA,7067,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,24819616
+DTXSID4022527,94-13-3,PrPB,Propylparaben,parabens,parent,C006068,THRA,7067,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID9020112,1912-24-9,ATZ,Atrazine,pesticides,parent,D001280,THRA,7067,nuclear_hypoxia,9606,1,1,1,0,0,0,increases_expression,22378314
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,THRA,7067,nuclear_hypoxia,9606,2,1,0,0,2,0,affects_binding,29146198
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,THRA,7067,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,THRA,7067,nuclear_hypoxia,9606,5,4,1,0,2,1,affects_binding,12414890;29146198;31601247;32030086
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C008745,THRA,7067,nuclear_hypoxia,9606,2,1,0,0,2,0,affects_binding,29146198
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,THRA,7067,nuclear_hypoxia,9606,3,2,0,2,1,0,decreases_expression,32201330;33049310
+DTXSID3031864,1763-23-1,PFOS,Perfluorooctanesulfonic acid,PFAS,parent,C076994,THRB,7068,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID4022527,94-13-3,PrPB,Propylparaben,parabens,parent,C006068,THRB,7068,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID0020442,94-75-7,"2,4-D","2,4-Dichlorophenoxyacetic acid",pesticides,parent,D015084,THRB,7068,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,27410513
+DTXSID5032442,138261-41-3,IMI,Imidacloprid,pesticides,parent,C082359,THRB,7068,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,28973306
+DTXSID8022292,52645-53-1,PERM,Permethrin,pesticides,parent,D026023,THRB,7068,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,33049310
+DTXSID3022409,80-09-1,BPS,Bisphenol S,phenols_uv,parent,C543008,THRB,7068,nuclear_hypoxia,9606,7,3,0,0,5,2,affects_binding,29146198;29409039;29763311
+DTXSID5032498,3380-34-5,TCS,Triclosan,phenols_uv,parent,D014260,THRB,7068,nuclear_hypoxia,9606,2,2,0,0,2,0,affects_binding,29409039;33049310
+DTXSID7020182,80-05-7,BPA,Bisphenol A,phenols_uv,parent,C006780,THRB,7068,nuclear_hypoxia,9606,22,10,1,0,18,2,affects_binding,12414890;18584933;19457453;22227104;29146198;29409039;29763311;31077750;31601247;31715268
+DTXSID9022445,620-92-8,BPF,Bisphenol F,phenols_uv,parent,C008745,THRB,7068,nuclear_hypoxia,9606,3,1,0,0,3,0,affects_binding,29146198
+DTXSID5020607,117-81-7,DEHP,Di(2-ethylhexyl) phthalate,phthalates,parent,D004051,THRB,7068,nuclear_hypoxia,9606,4,3,0,1,2,0,affects_binding,27633901;32201330;33049310
+DTXSID9022522,84-69-5,DiBP,Diisobutyl phthalate,phthalates,parent,C025605,THRB,7068,nuclear_hypoxia,9606,1,1,0,0,1,0,affects_binding,27633901
