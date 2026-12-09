@@ -72,9 +72,10 @@ FORBIDDEN_NAMES = frozenset({".DS_Store", "Thumbs.db", "xcrun_db"})
 EXCLUDED_DIRS = frozenset({".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".ruff_cache"})
 NON_FINITE_TOKENS = frozenset({"nan", "+nan", "-nan", "inf", "+inf", "-inf", "infinity", "+infinity", "-infinity"})
 
+ALLOWED_CORRESPONDING_EMAILS = frozenset({"nodobioo@gmail.com"})
 LOCAL_PATH_RE = re.compile(r"(?:/Users/[A-Za-z0-9._-]+|C:\\\\?Users\\\\?[A-Za-z0-9._-]+)", re.IGNORECASE)
 PERSONAL_EMAIL_RE = re.compile(
-    r"\b[A-Za-z0-9._%+-]+@(?:gmail|yahoo|hotmail|outlook|icloud)\.[a-z]{2,}\b",
+    r"\b[A-Za-z0-9._%+-]+@(?:gmail|yahoo|hotmail|outlook|icloud)(?:\.[a-z]{2,})+\b",
     re.IGNORECASE,
 )
 CLOUD_DRIVE_RE = re.compile(
@@ -182,10 +183,37 @@ def test_no_local_paths_personal_emails_or_cloud_drive_urls() -> None:
             ("personal_email", PERSONAL_EMAIL_RE),
             ("cloud_drive_url", CLOUD_DRIVE_RE),
         ):
-            m = rx.search(text)
-            if m is not None:
-                violations.append(f"{rel}: {label} ({m.group(0)!r})")
+            for m in rx.finditer(text):
+                matched = m.group(0)
+                if label == "personal_email" and matched.lower() in ALLOWED_CORRESPONDING_EMAILS:
+                    continue
+                violations.append(f"{rel}: {label} ({matched!r})")
+                break
     assert violations == [], "Public hygiene violations:\n" + "\n".join(violations)
+
+
+def _find_disallowed_personal_emails(text: str) -> list[str]:
+    return [
+        m.group(0)
+        for m in PERSONAL_EMAIL_RE.finditer(text)
+        if m.group(0).lower() not in ALLOWED_CORRESPONDING_EMAILS
+    ]
+
+
+def test_corresponding_author_email_exemption_is_exact() -> None:
+    allowed = next(iter(ALLOWED_CORRESPONDING_EMAILS))
+    local_part, domain = allowed.split("@", 1)
+    at = chr(64)
+    assert _find_disallowed_personal_emails(f"Author <{allowed}>") == []
+    assert _find_disallowed_personal_emails(f"Author <{allowed.upper()}>") == []
+    for blocked in (
+        f"other{at}gmail.com",
+        f"researcher{at}outlook.com",
+        f"{local_part}{at}yahoo.com",
+        f"foo.{local_part}{at}{domain}",
+        f"{local_part}{at}{domain}.mx",
+    ):
+        assert _find_disallowed_personal_emails(f"Contact: {allowed}, {blocked}") == [blocked]
 
 
 def test_no_non_finite_values_in_json_and_csv() -> None:

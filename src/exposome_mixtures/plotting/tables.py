@@ -1500,22 +1500,27 @@ def _build_tables6(repo: Path, d1: dict, v1: dict, d2: dict, d3: dict) -> dict[s
     )
 
 
-def build_all_tables(repo: Path) -> list[dict[str, Any]]:
-    """Build all 9 publication tables (Table1-3, TableS1-6) in CSV + Markdown."""
+def build_all_tables(repo: Path, *, only: set[str] | None = None) -> list[dict[str, Any]]:
+    """Build publication tables (Table1-3, TableS1-6) in CSV + Markdown."""
     d1 = read_json_strict(repo / "results" / "exp1_discovery_2015_2016_frozen.json")
     v1 = read_json_strict(repo / "results" / "exp1_validation_2017_2018_oneshot.json")
     p1 = read_json_strict(repo / "results" / "exp1_pooled_and_ancillary.json")
     d2 = read_json_strict(repo / "results" / "exp2_toxcast_ctd_convergence.json")
     d3 = read_json_strict(repo / "results" / "exp3_pbpk_ber_ablations.json")
 
-    return [
-        _build_table1(repo, d1, v1, p1),
-        _build_table2(repo, d1, v1, p1),
-        _build_table3(repo, d3),
-        _build_tables1(repo, d1, v1),
-        _build_tables2(repo, d1, v1),
-        _build_tables3(repo, d2),
-        _build_tables4(repo, d2),
-        _build_tables5(repo, d3),
-        _build_tables6(repo, d1, v1, d2, d3),
+    builders = [
+        ("Table1", lambda: _build_table1(repo, d1, v1, p1)),
+        ("Table2", lambda: _build_table2(repo, d1, v1, p1)),
+        ("Table3", lambda: _build_table3(repo, d3)),
+        ("TableS1", lambda: _build_tables1(repo, d1, v1)),
+        ("TableS2", lambda: _build_tables2(repo, d1, v1)),
+        ("TableS3", lambda: _build_tables3(repo, d2)),
+        ("TableS4", lambda: _build_tables4(repo, d2)),
+        ("TableS5", lambda: _build_tables5(repo, d3)),
+        ("TableS6", lambda: _build_tables6(repo, d1, v1, d2, d3)),
     ]
+    if only is not None:
+        unknown = only - {name for name, _ in builders}
+        if unknown:
+            raise ValueError(f"Unknown table name(s): {sorted(unknown)}")
+    return [fn() for name, fn in builders if only is None or name in only]

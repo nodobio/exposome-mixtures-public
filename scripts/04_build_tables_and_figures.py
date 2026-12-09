@@ -24,15 +24,29 @@ def main() -> None:
     parser.add_argument("--repo", type=Path, default=DEFAULT_REPO, help="Path to repository root.")
     parser.add_argument("--tables-only", action="store_true", help="Only build CSV/Markdown tables.")
     parser.add_argument("--figures-only", action="store_true", help="Only build 600 DPI PNG/PDF figures.")
+    parser.add_argument(
+        "--only-tables",
+        nargs="+",
+        default=None,
+        help="Subset of table stems to build (e.g. Table3 TableS5 TableS6).",
+    )
+    parser.add_argument(
+        "--only-figures",
+        nargs="+",
+        default=None,
+        help="Subset of figure stems to build (e.g. Fig5 FigS2).",
+    )
     args = parser.parse_args()
 
     repo = args.repo.resolve()
     summary: dict[str, object] = {"seed": SEED, "tables": [], "figures": []}
+    run_tables = not args.figures_only and (args.only_tables is not None or args.only_figures is None)
+    run_figures = not args.tables_only and (args.only_figures is not None or args.only_tables is None)
 
-    if not args.figures_only:
-        summary["tables"] = build_all_tables(repo)
-    if not args.tables_only:
-        summary["figures"] = build_all_figures(repo)
+    if run_tables:
+        summary["tables"] = build_all_tables(repo, only=set(args.only_tables) if args.only_tables else None)
+    if run_figures:
+        summary["figures"] = build_all_figures(repo, only=set(args.only_figures) if args.only_figures else None)
 
     print(json.dumps(summary, indent=2))
 

@@ -32,6 +32,7 @@ def test_curated_regulatory_benchmarks_and_httk_tables() -> None:
     assert np.isclose(bm["PFOS"]["hbgv_current_mg_kg_d"], 1.0e-7)
     assert np.isclose(bm["PFDA"]["hbgv_current_mg_kg_d"], 2.0e-9)
     assert np.isclose(bm["PFHxS"]["hbgv_current_mg_kg_d"], 4.0e-10)
+    assert np.isclose(bm["PFHxS"]["hbgv_legacy_mg_kg_d"], 2.0e-5)
     assert np.isclose(bm["BPA"]["hbgv_current_mg_kg_d"], 2.0e-7)
     assert np.isclose(bm["BPA"]["hbgv_legacy_mg_kg_d"], 0.05)
 

@@ -24,6 +24,18 @@ def load_cycles_config(repo_root: Path) -> dict[str, Any]:
     return yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
 
 
+POST_LOCK_DOCUMENTED_ERRATA: dict[str, dict[str, str]] = {
+    "data/curated/regulatory_benchmarks_2026.csv": {
+        "locked_v0_1_0_sha256": "fefa77f2001f1200c7177fb047902b3840bed2658f28db4b4a64b6baca93313e",
+        "erratum_v0_1_1_sha256": "eedfcb5d7ad566d8012e8bef92ec9b4089fa9a9903f0f4f753e83132898ce3da",
+        "note": (
+            "v0.1.1 erratum: PFHxS ATSDR 2021 intermediate oral MRL corrected 10x "
+            "(2.0e-06 -> 2.0e-05 mg/kg/d); EXP-1 and EXP-2 unchanged."
+        ),
+    }
+}
+
+
 def verify_preregistration_lock(repo_root: Path) -> dict[str, str]:
     """Verify PREREGISTRATION_LOCK.sha256 exists and all locked files match digests."""
     lock_path = repo_root / "preregistration" / "PREREGISTRATION_LOCK.sha256"
@@ -43,9 +55,15 @@ def verify_preregistration_lock(repo_root: Path) -> dict[str, str]:
             raise RuntimeError(f"Locked file missing: {rel_posix}")
         actual_hex = sha256_file(fp)
         if actual_hex != expected_hex.lower():
-            raise RuntimeError(
-                f"Locked file digest mismatch for {rel_posix}: expected {expected_hex}, got {actual_hex}"
-            )
+            err = POST_LOCK_DOCUMENTED_ERRATA.get(rel_posix)
+            if not (
+                err is not None
+                and expected_hex.lower() == err["locked_v0_1_0_sha256"]
+                and actual_hex == err["erratum_v0_1_1_sha256"]
+            ):
+                raise RuntimeError(
+                    f"Locked file digest mismatch for {rel_posix}: expected {expected_hex}, got {actual_hex}"
+                )
         verified[rel_posix] = actual_hex
     if not verified:
         raise RuntimeError("PREREGISTRATION_LOCK.sha256 is empty.")

@@ -782,10 +782,22 @@ def _make_fig5(repo: Path, d3: dict) -> dict[str, Any]:
         "Other": "#BDBDBD",
     }
     share_blocks = [
-        ("Current\n2023–25\n(med HI=333)", reg["current_2023_2025_all"]["mean_weighted_hi_share_top8"]),
-        ("Legacy\nIRIS/ATSDR\n(med HI=1.28)", reg["legacy_all"]["mean_weighted_hi_share_top8"]),
-        ("Excl. PFAS\n& BPA\n(med HI=0.67)", reg["current_excl_pfas_and_bpa"]["mean_weighted_hi_share_top8"]),
-        ("Legacy\nPFAS only\n(med HI=0.47)", reg["legacy_pfas_only"]["mean_weighted_hi_share_top8"]),
+        (
+            f"Current\n2023–25\n(med HI={reg['current_2023_2025_all']['hi_dist']['p50']:.0f})",
+            reg["current_2023_2025_all"]["mean_weighted_hi_share_top8"],
+        ),
+        (
+            f"Legacy\nIRIS/ATSDR\n(med HI={reg['legacy_all']['hi_dist']['p50']:.2f})",
+            reg["legacy_all"]["mean_weighted_hi_share_top8"],
+        ),
+        (
+            f"Excl. PFAS\n& BPA\n(med HI={reg['current_excl_pfas_and_bpa']['hi_dist']['p50']:.2f})",
+            reg["current_excl_pfas_and_bpa"]["mean_weighted_hi_share_top8"],
+        ),
+        (
+            f"Legacy\nPFAS only\n(med HI={reg['legacy_pfas_only']['hi_dist']['p50']:.2f})",
+            reg["legacy_pfas_only"]["mean_weighted_hi_share_top8"],
+        ),
     ]
     xb = np.arange(len(share_blocks))
     bottoms = np.zeros(len(share_blocks))
@@ -1027,7 +1039,7 @@ def _make_figs2(repo: Path, d1: dict, v1: dict) -> dict[str, Any]:
         else:
             ax.set_yticklabels([])
         ax.set_title(SHORT_OUTCOME[oid], fontsize=7.8, loc="left")
-        ax.set_xlim(-0.78, 0.78)
+        ax.set_xlim(-0.85, 0.85)
         ax.grid(axis="x", alpha=0.45)
         if idx // 2 == 1:
             ax.set_xlabel("qgcomp ψ (95% CI)", fontsize=6.8)
@@ -1198,8 +1210,8 @@ def _make_figs3(repo: Path, d3: dict) -> dict[str, Any]:
     return _record_fig("FigS3", png_p, pdf_p)
 
 
-def build_all_figures(repo: Path) -> list[dict[str, Any]]:
-    """Build all 8 publication figures (Fig1-5, FigS1-3) at 600 DPI (PNG + PDF)."""
+def build_all_figures(repo: Path, *, only: set[str] | None = None) -> list[dict[str, Any]]:
+    """Build publication figures (Fig1-5, FigS1-3) at 600 DPI (PNG + PDF)."""
     apply_pub_style()
     d1 = read_json_strict(repo / "results" / "exp1_discovery_2015_2016_frozen.json")
     v1 = read_json_strict(repo / "results" / "exp1_validation_2017_2018_oneshot.json")
@@ -1207,13 +1219,18 @@ def build_all_figures(repo: Path) -> list[dict[str, Any]]:
     d2 = read_json_strict(repo / "results" / "exp2_toxcast_ctd_convergence.json")
     d3 = read_json_strict(repo / "results" / "exp3_pbpk_ber_ablations.json")
 
-    return [
-        _make_fig1(repo, d1, v1, d2, d3),
-        _make_fig2(repo, d1, v1, p1),
-        _make_fig3(repo, d2),
-        _make_fig4(repo, d2),
-        _make_fig5(repo, d3),
-        _make_figs1(repo, d1, v1),
-        _make_figs2(repo, d1, v1),
-        _make_figs3(repo, d3),
+    builders = [
+        ("Fig1", lambda: _make_fig1(repo, d1, v1, d2, d3)),
+        ("Fig2", lambda: _make_fig2(repo, d1, v1, p1)),
+        ("Fig3", lambda: _make_fig3(repo, d2)),
+        ("Fig4", lambda: _make_fig4(repo, d2)),
+        ("Fig5", lambda: _make_fig5(repo, d3)),
+        ("FigS1", lambda: _make_figs1(repo, d1, v1)),
+        ("FigS2", lambda: _make_figs2(repo, d1, v1)),
+        ("FigS3", lambda: _make_figs3(repo, d3)),
     ]
+    if only is not None:
+        unknown = only - {name for name, _ in builders}
+        if unknown:
+            raise ValueError(f"Unknown figure name(s): {sorted(unknown)}")
+    return [fn() for name, fn in builders if only is None or name in only]
