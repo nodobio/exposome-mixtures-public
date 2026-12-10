@@ -1,18 +1,16 @@
-"""Publication plotting style and clean-room figure serialization helpers.
-
-Uses an accessible Okabe-Ito colorblind-safe palette on a pure ``#FFFFFF``
-background with deterministic PNG (``600 DPI`` pHYs chunk, minimal metadata)
-and vectorial PDF (no CreationDate or local filesystem paths) outputs.
-"""
+"""[R] Double-column publication style and deterministic figure export."""
 
 from __future__ import annotations
 
+from io import BytesIO
 from pathlib import Path
 
 import matplotlib as mpl
 from matplotlib.figure import Figure
+from matplotlib.patches import Rectangle
+from PIL import Image, PngImagePlugin
 
-# Okabe-Ito colorblind-safe palette (public academic standard)
+# Keep the public Okabe-Ito palette available to plotting callers.
 OKABE_ITO: dict[str, str] = {
     "blue": "#0072B2",
     "vermilion": "#D55E00",
@@ -28,60 +26,78 @@ OKABE_ITO: dict[str, str] = {
     "pale": "#F2F4F7",
 }
 
+WHITE = "#FFFFFF"
+INK = "#1A1A1A"
+SECONDARY = "#555555"
+GUIDE = "#E2E4E8"
+BLUE = "#1F4E79"
+RED = "#A63A3A"
+GREEN = "#2E6B5E"
+OCHRE = "#B07D2B"
+SLATE = "#7A869A"
+
 FAMILY_COLORS: dict[str, str] = {
-    "PFAS": OKABE_ITO["blue"],
-    "Phenols": OKABE_ITO["vermilion"],
-    "phenols_uv": OKABE_ITO["vermilion"],
-    "parabens": OKABE_ITO["orange"],
-    "Phthalates": OKABE_ITO["purple"],
-    "phthalates": OKABE_ITO["purple"],
-    "Pesticides": OKABE_ITO["green"],
-    "pesticides": OKABE_ITO["green"],
+    "PFAS": BLUE,
+    "Phenols": RED,
+    "phenols_uv": RED,
+    "parabens": OCHRE,
+    "Phthalates": SLATE,
+    "phthalates": SLATE,
+    "Pesticides": GREEN,
+    "pesticides": GREEN,
 }
 
 TARGET_DPI: int = 600
+DOUBLE_COLUMN_IN = 174 / 25.4
+AUTHOR = "Jorge Luis Estrada-Cendón"
 
 
 def apply_pub_style() -> None:
-    """Configure Matplotlib rcParams for crisp 600 DPI publication graphics."""
+    """[R] Configure a white artboard and a single editorial type scale."""
     mpl.use("Agg")
     mpl.rcParams.update(
         {
-            "figure.facecolor": "#FFFFFF",
-            "axes.facecolor": "#FFFFFF",
-            "savefig.facecolor": "#FFFFFF",
-            "savefig.edgecolor": "#FFFFFF",
+            "figure.facecolor": WHITE,
+            "axes.facecolor": WHITE,
+            "savefig.facecolor": WHITE,
+            "savefig.edgecolor": WHITE,
             "font.family": "sans-serif",
             "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
             "font.size": 8.0,
-            "axes.titlesize": 9.0,
-            "axes.titleweight": "bold",
-            "axes.labelsize": 8.0,
-            "axes.labelcolor": "#1A1A1A",
-            "axes.edgecolor": "#333333",
-            "axes.linewidth": 0.75,
+            "text.color": INK,
+            "axes.titlesize": 8.5,
+            "axes.titleweight": "regular",
+            "axes.labelsize": 8.5,
+            "axes.labelcolor": INK,
+            "axes.edgecolor": "#222222",
+            "axes.linewidth": 0.7,
+            "axes.axisbelow": True,
             "axes.spines.top": False,
             "axes.spines.right": False,
-            "xtick.labelsize": 7.2,
-            "ytick.labelsize": 7.2,
-            "xtick.color": "#1A1A1A",
-            "ytick.color": "#1A1A1A",
-            "xtick.major.width": 0.65,
-            "ytick.major.width": 0.65,
+            "xtick.labelsize": 7.5,
+            "ytick.labelsize": 7.5,
+            "xtick.color": INK,
+            "ytick.color": INK,
+            "xtick.direction": "out",
+            "ytick.direction": "out",
+            "xtick.major.width": 0.7,
+            "ytick.major.width": 0.7,
             "xtick.major.size": 3.0,
             "ytick.major.size": 3.0,
-            "legend.fontsize": 7.0,
-            "legend.frameon": True,
-            "legend.framealpha": 0.92,
-            "legend.edgecolor": "#CCCCCC",
-            "legend.facecolor": "#FFFFFF",
-            "grid.color": "#E2E6EA",
-            "grid.linewidth": 0.5,
+            "legend.fontsize": 7.5,
+            "legend.frameon": False,
+            "legend.borderaxespad": 0.0,
+            "legend.handlelength": 1.55,
+            "legend.handletextpad": 0.5,
+            "legend.columnspacing": 0.9,
+            "grid.color": GUIDE,
+            "grid.linewidth": 0.4,
             "grid.linestyle": "-",
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
             "svg.fonttype": "none",
-            "figure.dpi": 150,
+            "mathtext.fontset": "dejavusans",
+            "figure.dpi": 144,
             "savefig.dpi": TARGET_DPI,
         }
     )
@@ -91,51 +107,72 @@ def save_pub_figure(
     fig: Figure,
     out_stem: Path,
     *,
-    pad_inches: float = 0.08,
+    pad_inches: float = 0.06,
     bbox_inches: str | None = "tight",
 ) -> tuple[Path, Path]:
-    """Save a Matplotlib figure as both 600 DPI PNG and clean vectorial PDF."""
+    """[R] Export the same artboard as 600 DPI RGB PNG and a vector PDF."""
     out_stem.parent.mkdir(parents=True, exist_ok=True)
     png_path = out_stem.with_suffix(".png")
     pdf_path = out_stem.with_suffix(".pdf")
     save_kw: dict[str, object] = {
-        "facecolor": "#FFFFFF",
-        "edgecolor": "#FFFFFF",
+        "facecolor": WHITE,
+        "edgecolor": WHITE,
         "bbox_inches": bbox_inches,
     }
+    artboard = None
     if bbox_inches is not None:
         save_kw["pad_inches"] = pad_inches
-    fig.savefig(
-        png_path,
-        format="png",
-        dpi=TARGET_DPI,
-        metadata={},
-        **save_kw,
-    )
-    fig.savefig(
-        pdf_path,
-        format="pdf",
-        metadata={
-            "Author": "Jorge Luis Estrada-Cendón",
-            "Creator": "Matplotlib",
-            "Producer": "Matplotlib",
-            "CreationDate": None,
-        },
-        **save_kw,
-    )
+    layout = fig.get_layout_engine()
+    if bbox_inches == "tight" and fig.get_figwidth() == DOUBLE_COLUMN_IN:
+        # Keep the 174 mm trim size after tight cropping and padding.
+        x_pad = pad_inches / fig.get_figwidth()
+        y_pad = pad_inches / fig.get_figheight()
+        artboard = fig.add_artist(
+            Rectangle(
+                (x_pad, y_pad), 1 - 2 * x_pad, 1 - 2 * y_pad,
+                transform=fig.transFigure, fill=False, linewidth=0, edgecolor="none",
+            )
+        )
+    try:
+        if layout is not None:
+            fig.canvas.draw()
+            fig.set_layout_engine("none")
+        png_info = PngImagePlugin.PngInfo()
+        png_info.add_text("Author", AUTHOR)
+        with BytesIO() as buffer:
+            fig.savefig(buffer, format="png", dpi=TARGET_DPI, metadata={"Software": None}, **save_kw)
+            with Image.open(buffer) as im:
+                im.convert("RGB").save(
+                    png_path, dpi=(TARGET_DPI, TARGET_DPI), pnginfo=png_info, optimize=True,
+                )
+        fig.savefig(
+            pdf_path,
+            format="pdf",
+            metadata={"Author": AUTHOR, "Creator": None, "Producer": None, "CreationDate": None},
+            **save_kw,
+        )
+    finally:
+        if layout is not None:
+            fig.set_layout_engine(layout)
+        if artboard is not None:
+            artboard.remove()
     return png_path, pdf_path
 
 
-def add_panel_label(ax: mpl.axes.Axes, label: str, x: float = -0.10, y: float = 1.06) -> None:
-    """Place a bold uppercase panel tag outside the upper-left corner of an axes."""
-    ax.text(
-        x,
-        y,
+def add_panel_label(
+    ax: mpl.axes.Axes, label: str, x: float = 0.0, y: float = 1.0, *, pad: float = 7,
+) -> None:
+    """[R] Place an uppercase panel letter above the plotting area."""
+    ax.annotate(
         label,
-        transform=ax.transAxes,
-        fontsize=10.5,
+        xy=(x, y),
+        xycoords="axes fraction",
+        xytext=(0, pad),
+        textcoords="offset points",
+        annotation_clip=False,
+        fontsize=11,
         fontweight="bold",
         color="#111111",
-        va="bottom",
+        va="baseline",
         ha="left",
     )

@@ -1,5 +1,5 @@
 {
-  "catalog_merkle_sha256": "b4eefb257b08f75e54e077d2f538ddae297741632fb4b73e2f76a63eb7288fda",
+  "catalog_merkle_sha256": "fd24140393cb91149104bfe87aca729875b250511fdd7fd934569db5dd04729f",
   "excludes": [
     "MANIFIESTO_SHA256.json",
     ".git/",
@@ -123,94 +123,94 @@
       "sha256": "933529d53149263b6d726486b2e70d0c4331be9b86a564d95285e7bce19254b2"
     },
     {
-      "bytes": 61167,
+      "bytes": 32058,
       "relative_path": "figures/Fig1.pdf",
-      "sha256": "c9b823cc7cce98eb85aa344e6f860b5d58a791fcdf39b584ad532037ff6cfd10"
+      "sha256": "4f879d6d7e088e1368754f74623e912863d29af596b508829cd921132fb320c4"
     },
     {
-      "bytes": 1314047,
+      "bytes": 579794,
       "relative_path": "figures/Fig1.png",
-      "sha256": "3c1ad668157b843490158d01b8b4b2dc93812bff15ec3a484ce53b860f20743c"
+      "sha256": "0cce71d0baafbf5383fc046a406d6a02a3fc4c89864ec74fd708fd54fa6c5e90"
     },
     {
-      "bytes": 77310,
+      "bytes": 45742,
       "relative_path": "figures/Fig2.pdf",
-      "sha256": "6cf455d3bd83c4b343d5a6b6b27d226dd440d1bdb2d9588823ea5ed8da22c832"
+      "sha256": "75980396f0f75d48e0726c4d891c614de52a5ba456ce537380729e6737da6329"
     },
     {
-      "bytes": 1068899,
+      "bytes": 841905,
       "relative_path": "figures/Fig2.png",
-      "sha256": "189c24e4e7bb2f7fb6140aae9cfb781fd8520504e939312c0ff5ed1bfdd4db65"
+      "sha256": "c4217ebb003cbe40dd184b030cabd347773ca8a73ef6b852c519e1382fd8c5e1"
     },
     {
-      "bytes": 103055,
+      "bytes": 59760,
       "relative_path": "figures/Fig3.pdf",
-      "sha256": "c976cc8c03dd2360e34599e28eb78a383aa1f0a3f06d46a6ae2bd6c2deb39020"
+      "sha256": "fd91fb4a4a47629abe0a6c5d07292304479083a47f205dc41fa112a45eb879df"
     },
     {
-      "bytes": 1111348,
+      "bytes": 625158,
       "relative_path": "figures/Fig3.png",
-      "sha256": "7bcff344ef0d7882944a9b991231e596ea51192fb3f42b4e12b468ba5fd5415d"
+      "sha256": "0c4c61c1fafcb13ee24165aca48da19b6ccd8ed78a79c1c70168f451cb95f256"
     },
     {
-      "bytes": 120833,
+      "bytes": 63707,
       "relative_path": "figures/Fig4.pdf",
-      "sha256": "d8fd7ba98e2b3e6191d2c33cca9e8300f30dc8bc3fa10f937bf52108b1c849c3"
+      "sha256": "be9e3cac30d984b7bae167c2dd1c7fd0876cfd31aa76f2e9797f103cd8169004"
     },
     {
-      "bytes": 1087962,
+      "bytes": 678534,
       "relative_path": "figures/Fig4.png",
-      "sha256": "7af7147ed29783d1a66dcd31d736484f39bee2e86bb47d948596831720ffc19c"
+      "sha256": "533c3ff94be03b2a63276dfe6fe5c9c2a999597f1099dc3990f817c49d39559d"
     },
     {
-      "bytes": 68790,
+      "bytes": 70891,
       "relative_path": "figures/Fig5.pdf",
-      "sha256": "87605be2ae99ea3039a68921e9941bda48083073b42d6aedabfdc520e7dc62be"
+      "sha256": "82066b5eeac9d3287aae6a390b452fb6ffd227be9f850d503140fac0c2631baf"
     },
     {
-      "bytes": 1155827,
+      "bytes": 874402,
       "relative_path": "figures/Fig5.png",
-      "sha256": "f2ce46316a202046a5e5e9c2b471a7bc9517c5cb7ebe29f8c973d6b744eb8d88"
+      "sha256": "598a74dde1b65d5d505fde75d247a4e3a96464910d654947339fa2f50f202756"
     },
     {
-      "bytes": 103531,
+      "bytes": 60537,
       "relative_path": "figures/FigS1.pdf",
-      "sha256": "34b3a510d320705dccf7d4e585f1b208baebf9f66003520b02bc5581c4307e07"
+      "sha256": "65b5d4e94dcce9cc491c97e0e4b5dc0c40e3650311f962a8ae67872ceebde48c"
     },
     {
-      "bytes": 845842,
+      "bytes": 591455,
       "relative_path": "figures/FigS1.png",
-      "sha256": "de784f353fd7e4800b54773ca0a5032a19ff833b4f4c5da239f27203311654bc"
+      "sha256": "d10a737006432a91f90e8178ed681b1a6e51efc8b6a992d387056745d2b5abef"
     },
     {
-      "bytes": 59487,
+      "bytes": 45296,
       "relative_path": "figures/FigS2.pdf",
-      "sha256": "a4e97b5ebbd218f4a552fcee803d6e34eacbea181129865772a3d8e5010a5de9"
+      "sha256": "f9d612df836bea17a6e6d4444a82d8a70c8081cf9da1926c71b12f5776d9c540"
     },
     {
-      "bytes": 693319,
+      "bytes": 534518,
       "relative_path": "figures/FigS2.png",
-      "sha256": "10f8b579c92aa2408dc732c167b429cdc014a470b6bb9301f044345c32667c77"
+      "sha256": "d05e82ebcc9bb1d4ed6428d7189bf801df88e9d2951864b55798d53e55641902"
     },
     {
-      "bytes": 57790,
+      "bytes": 35297,
       "relative_path": "figures/FigS3.pdf",
-      "sha256": "dca659fa2b0387a3e77706b52021e800c4b422e1c518aa3d737c78b923e61c88"
+      "sha256": "a9aaacc4ac030b54b8688ea18e9a3510a904216c446db2e782f0a80bf444ae0e"
     },
     {
-      "bytes": 904627,
+      "bytes": 747616,
       "relative_path": "figures/FigS3.png",
-      "sha256": "13a8a3f313271d7f3ca55a829eca5c2b221185da6c86e53beba67818e7e43beb"
+      "sha256": "1e334341fd6e80f699fa1ca87ec9c15d0e0402ba5cd824f3a7989dea5b1e8589"
     },
     {
-      "bytes": 60817,
+      "bytes": 18207,
       "relative_path": "figures/Graphical_Abstract.pdf",
-      "sha256": "bcd61f8cf455e710eb34478cb47f141cb353b182fb7219ce59f497488cf43b25"
+      "sha256": "48945f2631c84eb2e48cceaf06a851aa77048bf6586066f1af6db923f174acf4"
     },
     {
-      "bytes": 758620,
+      "bytes": 206898,
       "relative_path": "figures/Graphical_Abstract.png",
-      "sha256": "759c22bd26d87e8da0be10a505fe81d3141b88cb4e2a600051502a4ad86b8733"
+      "sha256": "14210048d3870a68f38ba8a1e1d9ad920951b2c7c2f365d5d759c0ddb627608c"
     },
     {
       "bytes": 8168,
@@ -368,14 +368,14 @@
       "sha256": "1c0f57bba048cad92b4a91d9ac61d46a63e1a0ea7190b7fc7ffecfd0f59943f5"
     },
     {
-      "bytes": 84551,
+      "bytes": 54141,
       "relative_path": "src/exposome_mixtures/plotting/figures.py",
-      "sha256": "99838a750adcac9a28bbe43ad0f23503cfa603eacd5b7ebe21f9f7c41c4abb4b"
+      "sha256": "47535354ebea62493693c98531e44da46ebaf7eb32ee11fb1d6c47b07f2296c8"
     },
     {
-      "bytes": 4174,
+      "bytes": 5449,
       "relative_path": "src/exposome_mixtures/plotting/style.py",
-      "sha256": "23af3389c39e1cd8858260bd3956de69d59fd68940e2236d0529ab725acd750a"
+      "sha256": "d904b1c39ca496640d36ba9e234df447bd75faadb0e1c53313718ba5db8a2a91"
     },
     {
       "bytes": 124699,
@@ -502,7 +502,7 @@
   "package_name": "exposome-mixtures-public",
   "package_version": "0.2.0",
   "schema_version": "1.0",
-  "sealed_utc": "2026-12-10T02:41:04.215635Z",
+  "sealed_utc": "2026-12-10T17:30:25.786119Z",
   "seed": 20261208,
-  "total_bytes": 14666123
+  "total_bytes": 11095492
 }
