@@ -13,6 +13,12 @@
     "statement": "NHANES does not measure H3K18la, intracellular lactate, or chromatin accessibility; no H3K18la inference is claimed from EXP-1.",
     "tier": "[P]"
   },
+  "excluded_presentation_files": {
+    "data/curated/references_audit.json": "Manuscript bibliography verification log; not read by analytical pipelines.",
+    "data/curated/references_verified.bib": "Manuscript bibliography artifact; not read by EXP-1, EXP-2, or EXP-3 pipelines.",
+    "src/exposome_mixtures/__init__.py": "Package release-version string and constant SEED only (SEED is hashed directly inside preregistration_protocol_v1.json).",
+    "src/exposome_mixtures/plotting/": "Downstream figure/table rendering modules excluded from the analytical lock so manuscript formatting revisions cannot mutate numerical analyses or invalidate SHA-256 verification."
+  },
   "exp3_sensitivity_methods": {
     "lhs_prcc_N": 2000,
     "sobol_N": 2048
@@ -23,6 +29,7 @@
     "toxcast_cytotoxicity_burst_Z_ge_3_vs_raw_active",
     "regulatory_hbgv_current_2023_2025_vs_legacy"
   ],
+  "external_prospective_registry": false,
   "frozen_core_analytes": [
     "sum_PFOA",
     "sum_PFOS",
@@ -79,31 +86,53 @@
     "sum_DMP",
     "sum_DEP"
   ],
+  "historical_v0_1_0_lock": {
+    "lock_file_sha256": "db7286020e36afda5e3b5eeaa71a0de203d7267576bd0bcecebda5364a1c2587",
+    "preregistration_locked_utc": "2026-12-08T21:44:12.221836Z",
+    "v0_1_1_erratum_note": "PFHxS ATSDR 2021 legacy MRL corrected 2.0e-6 -> 2.0e-5 mg/kg/d on 2026-12-09 (see preregistration/CHANGELOG_AUDIT_TRAIL_v0.2.0.md)."
+  },
   "immutability_rule": "No locked file may be altered after preregistration_locked_utc; validation 2017-2018 is evaluated strictly once (one-shot) and reported honestly without post-hoc tuning.",
-  "locked_input_merkle_sha256": "800e0857b03fe684351d9d142448749209fa172899df616c9e5b7c68b59911fa",
+  "locked_input_merkle_sha256": "1fa43d3aa4acde8c39915a4dfaa68dc3ae5ecf1666e28946510dc4e0f73ed1ad",
   "locked_input_sha256": {
-    "config/nhanes_cycles.yaml": "dce69811db1e2c7964a5473895f42317e5d372144a17868e1a73ae430d0ca6a4",
+    "config/chemicals_panel.yaml": "0819cc2d8a7ebbc44b731b42ddafbdb161fd52e1ff682be5cfc0cdf93c69f783",
+    "config/nhanes_cycles.yaml": "1b2c4ae831bc4519e4de1e106e04298b4e1daf39e5774b98144551d3e50181bd",
+    "config/pathways_targets.yaml": "a3eb073c3375ee15c864a243be0fe71c62892431f9969a4e231d9e013e050069",
     "data/curated/httk_v3_parameters.csv": "5b1d449100b3ab4ab52f7817a5b9c2112cb9ca4deb1b449f4bacfe98a252f649",
-    "data/curated/manifest_nhanes_ancillary_sha256.json": "bcb8cb80ca8b6c9adedf05d7ffd0847eba45c3e9ebf94532acfbb9025b6ea2ad",
-    "data/curated/manifest_nhanes_discovery_sha256.json": "95d549560ad05d3a1430ac0f2fa6f15769bac14ca258ff8f8534ff0283372cb8",
+    "data/curated/manifest_nhanes_ancillary_sha256.json": "2e23ff1f5f4e64cecbc4add2dfac32040a4895ee08ba5b86a2727820b0a2ab9b",
+    "data/curated/manifest_nhanes_discovery_sha256.json": "2087e936da5535a9934a2d5f4794b3b2030655a319da932e40999bb6c7b2de47",
     "data/curated/manifest_raw_exp2_sha256.json": "c4146487b0b30b6258fef7214bafa9d99765f0acfea8fb62171b669fa357404d",
     "data/curated/manifest_raw_exp3_sha256.json": "168c818e665a99430c675289331ca9514a3e2a06b2d3fe2badd8b7816758aac3",
-    "data/curated/regulatory_benchmarks_2026.csv": "fefa77f2001f1200c7177fb047902b3840bed2658f28db4b4a64b6baca93313e",
-    "data/curated/toxcast_v43_selective_ac50.csv": "6d714bb47c492b75d5df22054a75f39cf255ff0c9cbbf14bdb481bec08804aca",
-    "results/exp1_discovery_2015_2016_frozen.json": "be65daecafd11a415c0a8646314f01608741c1c0b6eb753a73f075eb306ed28b",
-    "results/exp2_toxcast_ctd_convergence.json": "4fa7603bfa84aa9ece63794ab1c5e65698caa559420efc697feb1c19745ef869",
-    "scripts/01c_ingest_and_eval_validation_2017_2018.py": "faa5fe29f87bddc459f65f270c16bcac0283fd23832ab450db03d6ee3dd22af0",
-    "scripts/03_run_exp3_pbpk_ber_and_ablations.py": "d9baafc10702edf6765062e5a5ef6f9dfd13c8678ce760024032315e80be344a"
+    "data/curated/regulatory_benchmarks_2026.csv": "aa3e94082a108bd2f12c33c50feba5ecfda5ddff875fc291014428b213efaa70",
+    "data/curated/toxcast_v43_selective_ac50.csv": "933529d53149263b6d726486b2e70d0c4331be9b86a564d95285e7bce19254b2",
+    "results/exp1_discovery_2015_2016_frozen.json": "47d081cb9f80ce9cb83ae360511d1fa1422482bd06e3379cfd31867f165d92da",
+    "results/exp2_toxcast_ctd_convergence.json": "c73ad352c2f49f62c7dbbb4d0b16fc53128c0e6cb86d60006844599fc74fd9fc",
+    "scripts/01a_fit_discovery_2015_2016.py": "ed45a2fea864dc243d80dbec2f021616859852e4557c6ba4a1b2029543aa7412",
+    "scripts/01c_ingest_and_eval_validation_2017_2018.py": "46e8e1b8ed9fb6dc77d1b0e2040a85d8c48f6309329df164a53edc4d2b2ea317",
+    "scripts/02_run_exp2_bioassays_ctd.py": "268cdea600d993e80e104814fd085e44802c2e30f3875e4320cce7ee2efbe074",
+    "scripts/03_run_exp3_pbpk_ber_and_ablations.py": "609eb2f364c39ee7a5275028101acd20cb8e4d37abb647356d14481319dbc10d",
+    "src/exposome_mixtures/bioassays/__init__.py": "639d4f80a1d60fffcb8a629a80a64731151b8202c822c0c9ab73bc98afe31bf5",
+    "src/exposome_mixtures/bioassays/ctd.py": "7b680f66bc85530c88288925bf47c03682bd68a3595c56360d9966598af864c3",
+    "src/exposome_mixtures/bioassays/geo.py": "b1bd92fb6a16706a828e32de3c1a16ec4704e23a009100deb206d6da6d4b1eb5",
+    "src/exposome_mixtures/bioassays/ingest.py": "f0cb38f4735ba1f505d4be3de5c50d675d3abdeadea54b82d00907992fda6f05",
+    "src/exposome_mixtures/bioassays/toxcast.py": "0809ecf2e4bfd1eb937d84f5706a02f28893a83520decafac77165246367255a",
+    "src/exposome_mixtures/io_provenance.py": "c51a716e09f775e66e736f24b6ab86752497e56e331fed36269e6cbeb937c41d",
+    "src/exposome_mixtures/nhanes/__init__.py": "08777c18f4fc863128bf10fd7d5cee3ebeb029ac7f26b43db1fad41703e1ba1f",
+    "src/exposome_mixtures/nhanes/ingest.py": "8c8d1d9c43bb09a6b7b1336ab9c8e2e9c5b7b2a665b396cfe1bf8ed7a3d10f7f",
+    "src/exposome_mixtures/nhanes/mixtures.py": "39093363aafc844610db7c365f1f6fce48d3be8e0b7276c2f49d317fccbc771e",
+    "src/exposome_mixtures/nhanes/survey_stats.py": "d3748a726811ca244cedaf854ef4099ea4ae6745e2117ad1b575b5646a83b55d",
+    "src/exposome_mixtures/pbpk/__init__.py": "7f3c743b59f6d993bef311af44fe1fc64c55ee15e825bc9dd19790f525f4b12e",
+    "src/exposome_mixtures/pbpk/httk_extract.py": "c723b70bad3a55eb0618ba77acc1237bac50e68a07aa23a32b652386f113f73f",
+    "src/exposome_mixtures/pbpk/models.py": "607b170eda20ad82e81d658530930d72bdf6fcc552f0bd4c73936f270744716d"
   },
   "negative_control_outcome": "height_cm (BMXHT)",
-  "preregistration_locked_utc": "2026-12-08T21:44:12.221836Z",
+  "preregistration_locked_utc": "2026-12-10T01:57:04.321682Z",
   "primary_hypotheses_m5": [
     {
-      "discovery_p_taylor": 0.6530591733193917,
-      "discovery_psi": 0.02207748154519512,
-      "discovery_q_bh": 0.6530591733193917,
-      "discovery_se_taylor": 0.0481355469806859,
-      "expected_direction_validation": "positive",
+      "discovery_p_taylor": 0.9528110818413916,
+      "discovery_psi": -0.0027987629195777575,
+      "discovery_q_bh": 0.9528110818413916,
+      "discovery_se_taylor": 0.046510795638188114,
+      "expected_direction_validation": "negative",
       "fasting_subcohort": false,
       "fdr_significant_in_discovery": false,
       "label": "log(ALT, U/L)",
@@ -111,10 +140,10 @@
       "replication_criterion": "same_sign_and_p_lt_0.05_two_sided_with_BH_FDR_reported"
     },
     {
-      "discovery_p_taylor": 0.6493517320188565,
-      "discovery_psi": 0.016100389497789136,
-      "discovery_q_bh": 0.6530591733193917,
-      "discovery_se_taylor": 0.03470356057884222,
+      "discovery_p_taylor": 0.9189020468278359,
+      "discovery_psi": 0.004107683335773854,
+      "discovery_q_bh": 0.9528110818413916,
+      "discovery_se_taylor": 0.03967045964050084,
       "expected_direction_validation": "positive",
       "fasting_subcohort": false,
       "fdr_significant_in_discovery": false,
@@ -123,10 +152,10 @@
       "replication_criterion": "same_sign_and_p_lt_0.05_two_sided_with_BH_FDR_reported"
     },
     {
-      "discovery_p_taylor": 0.2697610664437557,
-      "discovery_psi": -0.14458417928833664,
-      "discovery_q_bh": 0.6530591733193917,
-      "discovery_se_taylor": 0.12616742802631425,
+      "discovery_p_taylor": 0.34978755048582116,
+      "discovery_psi": -0.1124642075339905,
+      "discovery_q_bh": 0.8087706714428003,
+      "discovery_se_taylor": 0.11652864848949168,
       "expected_direction_validation": "negative",
       "fasting_subcohort": true,
       "fdr_significant_in_discovery": false,
@@ -135,10 +164,10 @@
       "replication_criterion": "same_sign_and_p_lt_0.05_two_sided_with_BH_FDR_reported"
     },
     {
-      "discovery_p_taylor": 0.4186870271059049,
-      "discovery_psi": -0.06327822671156845,
-      "discovery_q_bh": 0.6530591733193917,
-      "discovery_se_taylor": 0.07609383355427378,
+      "discovery_p_taylor": 0.4852624028656802,
+      "discovery_psi": -0.05481042183581314,
+      "discovery_q_bh": 0.8087706714428003,
+      "discovery_se_taylor": 0.0765995320756536,
       "expected_direction_validation": "negative",
       "fasting_subcohort": false,
       "fdr_significant_in_discovery": false,
@@ -147,10 +176,10 @@
       "replication_criterion": "same_sign_and_p_lt_0.05_two_sided_with_BH_FDR_reported"
     },
     {
-      "discovery_p_taylor": 0.18264238125854024,
-      "discovery_psi": -6.52345965135784,
-      "discovery_q_bh": 0.6530591733193917,
-      "discovery_se_taylor": 4.6685233278938645,
+      "discovery_p_taylor": 0.10996242496386271,
+      "discovery_psi": -7.507686034301784,
+      "discovery_q_bh": 0.5498121248193135,
+      "discovery_se_taylor": 4.418944835275855,
       "expected_direction_validation": "negative",
       "fasting_subcohort": false,
       "fdr_significant_in_discovery": false,
@@ -160,11 +189,12 @@
     }
   ],
   "protocol_id": "exposome-mixtures-prereg-v1",
-  "schema_version": "1.0.0",
+  "release_mode": "v0.2.0_post_audit_reproducible_rebuild",
+  "schema_version": "2.0.0",
   "seed": 20261208,
   "upstream_timestamps_utc": {
-    "discovery_frozen_utc": "2026-12-08T21:42:33.071648Z",
-    "exp2_completed_utc": "2026-12-08T21:38:24.489775Z"
+    "discovery_frozen_utc": "2026-12-10T01:56:53.039194Z",
+    "exp2_completed_utc": "2026-12-10T01:47:12.271343Z"
   },
   "urinary_dilution_primary": "O'Brien et al. (2016) covariate-adjusted standardization (frozen discovery coefficients)",
   "urinary_dilution_sensitivity": "Barr et al. (2005) log(URXUCR) covariate adjustment",

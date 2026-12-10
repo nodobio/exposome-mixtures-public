@@ -17,14 +17,17 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import os
 import re
 import struct
 import subprocess
 import tempfile
+import zipfile
 import zlib
 from pathlib import Path
 
+import openpyxl
 import pytest
 
 from exposome_mixtures import SEED, io_provenance
@@ -68,6 +71,8 @@ FORBIDDEN_EXTS = frozenset(
         ".rgba",
     }
 )
+ALLOWED_PUBLIC_XLSX = frozenset({"tables/Supplementary_Tables_S1-S6.xlsx"})
+EXCEL_ERROR_TOKENS = frozenset({"#NUM!", "#DIV/0!", "#VALUE!", "#NAME?", "#REF!", "#N/A"})
 FORBIDDEN_NAMES = frozenset({".DS_Store", "Thumbs.db", "xcrun_db"})
 EXCLUDED_DIRS = frozenset({".git", ".venv", "venv", "__pycache__", ".pytest_cache", ".ruff_cache"})
 NON_FINITE_TOKENS = frozenset({"nan", "+nan", "-nan", "inf", "+inf", "-inf", "infinity", "+infinity", "-infinity"})
@@ -79,7 +84,7 @@ PERSONAL_EMAIL_RE = re.compile(
     re.IGNORECASE,
 )
 CLOUD_DRIVE_RE = re.compile(
-    r"(?:docs|drive)\.google\.com/(?:presentation|file|drive)/",
+    r"(?:docs|drive)\.google\.com/(?:document|spreadsheets|forms|presentation|file|drive)/(?:d/|u/\d+/)?",
     re.IGNORECASE,
 )
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
@@ -162,6 +167,33 @@ def _extract_pdf_header_strings(path: Path) -> str:
     return stripped.decode("latin-1", errors="replace")
 
 
+def _read_ooxml_xml_and_rels(path: Path) -> str:
+    """Return decoded text of all XML and relationship entries inside an OOXML ZIP archive."""
+    with zipfile.ZipFile(path, "r") as zf:
+        parts = [
+            zf.read(name).decode("utf-8", errors="replace")
+            for name in sorted(zf.namelist())
+            if name.lower().endswith((".xml", ".rels"))
+        ]
+    return "\n".join(parts)
+
+
+def _scan_text_hygiene(rel: str, text: str) -> list[str]:
+    hits: list[str] = []
+    for label, rx in (
+        ("local_path", LOCAL_PATH_RE),
+        ("personal_email", PERSONAL_EMAIL_RE),
+        ("cloud_drive_url", CLOUD_DRIVE_RE),
+    ):
+        for m in rx.finditer(text):
+            matched = m.group(0)
+            if label == "personal_email" and matched.lower() in ALLOWED_CORRESPONDING_EMAILS:
+                continue
+            hits.append(f"{rel}: {label} ({matched!r})")
+            break
+    return hits
+
+
 def test_no_local_paths_personal_emails_or_cloud_drive_urls() -> None:
     violations: list[str] = []
     self_rel = Path(__file__).resolve().relative_to(REPO_ROOT).as_posix()
@@ -176,19 +208,11 @@ def test_no_local_paths_personal_emails_or_cloud_drive_urls() -> None:
             text, _ = _read_png_text_and_dpi(fp)
         elif ext == ".pdf":
             text = _extract_pdf_header_strings(fp)
+        elif ext == ".xlsx" and rel in ALLOWED_PUBLIC_XLSX:
+            text = _read_ooxml_xml_and_rels(fp)
         if not text:
             continue
-        for label, rx in (
-            ("local_path", LOCAL_PATH_RE),
-            ("personal_email", PERSONAL_EMAIL_RE),
-            ("cloud_drive_url", CLOUD_DRIVE_RE),
-        ):
-            for m in rx.finditer(text):
-                matched = m.group(0)
-                if label == "personal_email" and matched.lower() in ALLOWED_CORRESPONDING_EMAILS:
-                    continue
-                violations.append(f"{rel}: {label} ({matched!r})")
-                break
+        violations.extend(_scan_text_hygiene(rel, text))
     assert violations == [], "Public hygiene violations:\n" + "\n".join(violations)
 
 
@@ -206,6 +230,7 @@ def test_corresponding_author_email_exemption_is_exact() -> None:
     at = chr(64)
     assert _find_disallowed_personal_emails(f"Author <{allowed}>") == []
     assert _find_disallowed_personal_emails(f"Author <{allowed.upper()}>") == []
+    assert _find_disallowed_personal_emails(f"Contact {allowed}.") == []
     for blocked in (
         f"other{at}gmail.com",
         f"researcher{at}outlook.com",
@@ -214,6 +239,47 @@ def test_corresponding_author_email_exemption_is_exact() -> None:
         f"{local_part}{at}{domain}.mx",
     ):
         assert _find_disallowed_personal_emails(f"Contact: {allowed}, {blocked}") == [blocked]
+
+
+def test_cloud_drive_regex_covers_google_workspace_urls() -> None:
+    docs_host = "https://" + "docs." + "google.com"
+    drive_host = "https://" + "drive." + "google.com"
+    for url in (
+        f"{docs_host}/document/d/SYNTHETIC/edit",
+        f"{docs_host}/spreadsheets/d/SYNTHETIC/edit",
+        f"{docs_host}/forms/d/SYNTHETIC/viewform",
+        f"{docs_host}/presentation/d/SYNTHETIC/edit",
+        f"{drive_host}/file/d/SYNTHETIC/view",
+        f"{drive_host}/drive/u/0/folders/SYNTHETIC",
+    ):
+        assert CLOUD_DRIVE_RE.search(url) is not None, f"Expected cloud URL match for {url}"
+
+
+def test_allowed_public_xlsx_xml_rels_and_cells_when_present() -> None:
+    rel = "tables/Supplementary_Tables_S1-S6.xlsx"
+    xlsx_path = REPO_ROOT / rel
+    if not xlsx_path.is_file():
+        return
+    xml_text = _read_ooxml_xml_and_rels(xlsx_path)
+    violations = _scan_text_hygiene(rel, xml_text)
+    assert violations == [], "Workbook XML/rels hygiene violations:\n" + "\n".join(violations)
+
+    bad_cells: list[str] = []
+    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
+    try:
+        for sheet_name in wb.sheetnames:
+            ws = wb[sheet_name]
+            for r_idx, row in enumerate(ws.iter_rows(values_only=True), 1):
+                for c_idx, val in enumerate(row, 1):
+                    if isinstance(val, float) and (math.isnan(val) or math.isinf(val)):
+                        bad_cells.append(f"{sheet_name}!R{r_idx}C{c_idx}: {val!r}")
+                    elif isinstance(val, str):
+                        stripped = val.strip()
+                        if stripped.upper() in EXCEL_ERROR_TOKENS or stripped.lower() in NON_FINITE_TOKENS:
+                            bad_cells.append(f"{sheet_name}!R{r_idx}C{c_idx}: {val!r}")
+    finally:
+        wb.close()
+    assert bad_cells == [], "Non-finite or Excel error cells detected:\n" + "\n".join(bad_cells[:30])
 
 
 def test_no_non_finite_values_in_json_and_csv() -> None:
@@ -238,9 +304,10 @@ def test_no_non_finite_values_in_json_and_csv() -> None:
 def test_no_forbidden_binaries_outside_raw_or_tracked_in_git() -> None:
     bad_disk: list[str] = []
     for fp, rel in _iter_repo_files():
+        is_forbidden_ext = fp.suffix.lower() in FORBIDDEN_EXTS and rel not in ALLOWED_PUBLIC_XLSX
         if (
             fp.name in FORBIDDEN_NAMES
-            or fp.suffix.lower() in FORBIDDEN_EXTS
+            or is_forbidden_ext
             or (fp.name.startswith("fontlist-") and fp.suffix.lower() == ".json")
         ):
             bad_disk.append(rel)
@@ -259,7 +326,7 @@ def test_no_forbidden_binaries_outside_raw_or_tracked_in_git() -> None:
             if _is_raw_data(rel)
             or rel.startswith(".venv/")
             or Path(rel).name in FORBIDDEN_NAMES
-            or Path(rel).suffix.lower() in FORBIDDEN_EXTS
+            or (Path(rel).suffix.lower() in FORBIDDEN_EXTS and rel not in ALLOWED_PUBLIC_XLSX)
         ]
         assert bad_git == [], f"Forbidden files tracked in Git: {bad_git}"
 

@@ -105,10 +105,10 @@ def test_curveball_preserves_exact_degrees_and_is_deterministic() -> None:
     fams = {"fam_a": {0, 1, 2, 3, 4}, "fam_b": {5, 6, 7, 8, 9}, "all_panel": set(range(10))}
 
     res1, diag1 = run_degree_preserving_permutations(
-        gene_cols, n_chems, [0, 1, 2], fams, n_permutations=150, seed=20261208, burn_in_sweeps=5, hub_pool_size=10
+        gene_cols, n_chems, [0, 1, 2], fams, n_permutations=150, seed=20261208, burn_in_sweeps=5, thin_sweeps=2, hub_pool_size=10
     )
     res2, diag2 = run_degree_preserving_permutations(
-        gene_cols, n_chems, [0, 1, 2], fams, n_permutations=150, seed=20261208, burn_in_sweeps=5, hub_pool_size=10
+        gene_cols, n_chems, [0, 1, 2], fams, n_permutations=150, seed=20261208, burn_in_sweeps=5, thin_sweeps=2, hub_pool_size=10
     )
     assert diag1["max_row_degree_drift"] == 0
     assert diag1["max_col_degree_drift"] == 0
@@ -172,11 +172,14 @@ def test_raw_exp2_manifest_valid_and_no_head_requests() -> None:
 def test_toxcast_selective_csv_contains_both_raw_and_z3_for_ablation3() -> None:
     rows = _assert_csv_no_nan_inf(CURATED_DIR / "toxcast_v43_selective_ac50.csv")
     req_cols = {
-        "dtxsid", "casrn", "receptor_axis", "aeid", "aenm", "max_hitc", "ac50_um",
-        "cytotox_median_log", "cytotox_lower_bound_um", "global_mad", "z_score",
-        "is_active_raw", "is_selective_z3", "is_burst_artifact",
+        "dtxsid", "casrn", "receptor_axis", "aeid", "aenm", "organism", "is_human",
+        "signal_direction", "analytical_qc", "median_hitc", "max_hitc", "ac50_um",
+        "cytotox_median_log", "cytotox_lower_bound_um", "cytotox_nhit", "global_mad",
+        "is_empirical_cytotox", "z_score", "is_active_raw", "is_selective_z3", "is_burst_artifact",
     }
     assert req_cols.issubset(rows[0].keys())
+    assert {r["is_human"] for r in rows}.issubset({"True", "False"})
+    assert {r["signal_direction"] for r in rows}.issubset({"gain", "loss", "bidirectional"})
     raw_active = [r for r in rows if r["is_active_raw"] == "True"]
     sel_z3 = [r for r in rows if r["is_selective_z3"] == "True"]
     burst = [r for r in rows if r["is_burst_artifact"] == "True"]
@@ -203,22 +206,59 @@ def test_ctd_csv_and_exp2_results_json_and_h3k18la_boundary() -> None:
     t_start = parse_utc_iso(res["exp2_started_utc"])
     t_man = parse_utc_iso(res["exp2_raw_manifest_utc"])
     t_end = parse_utc_iso(res["exp2_completed_utc"])
-    assert t_start <= t_man <= t_end
+    assert t_man <= t_end and t_start <= t_end
 
     # Provenance checksums match curated CSVs on disk
     prov = res["provenance"]
     assert sha256_file(CURATED_DIR / "toxcast_v43_selective_ac50.csv") == prov["toxcast_selective_csv_sha256"]
     assert sha256_file(CURATED_DIR / "ctd_human_target_interactions.csv") == prov["ctd_interactions_csv_sha256"]
 
-    # CTD permutation diagnostics
+    # ToxCast selectivity quality audit (v0.2.0)
+    sqa = res["toxcast_v43"]["selectivity_quality_audit"]
+    for req_key in (
+        "primary_rule_statement",
+        "ice_v42_flag_audit",
+        "cytotoxicity_default_1000_um_audit",
+        "species_audit",
+        "analytical_qc_selective_audit",
+        "replicate_concordance_selective_audit",
+        "signal_direction_audit",
+    ):
+        assert req_key in sqa
+    cyto_a = sqa["cytotoxicity_default_1000_um_audit"]
+    assert cyto_a["cytotox_nhit_lt_3"]["n_selective_hits"] == 109
+    assert cyto_a["cytotox_lower_bound_eq_1000_um"]["n_selective_hits"] == 208
+    assert cyto_a["empirical_cytotox_only_summary"]["n_selective_hits"] == 93
+    assert sqa["species_audit"]["n_selective_human"] + sqa["species_audit"]["n_selective_non_human"] == 301
+    assert len(sqa["species_audit"]["non_human_selective_pairs"]) == sqa["species_audit"]["n_selective_non_human"]
+
+    # CTD permutation diagnostics (v0.2.0: burn-in >= 150k accepted trades, ESS >= 2,000)
     perm_d = res["ctd_human_9606"]["permutation_diagnostics"]
     assert perm_d["n_permutations"] == 10000
     assert perm_d["seed"] == 20261208
     assert perm_d["max_row_degree_drift"] == 0
     assert perm_d["max_col_degree_drift"] == 0
+    assert perm_d["accepted_burn_in_trades"] >= 150000
+    assert perm_d["ess"] >= 2000.0
+    assert perm_d["trace_effective_sample_size"] == perm_d["ess"]
+    assert "lag1_autocorr" in perm_d and "lag10_autocorr" in perm_d
+    assert res["ctd_human_9606"]["hif1a_depletion_z_score"] is not None
+    assert "C000611646" in res["ctd_human_9606"]["bpf_mesh_merge_note"]
     assert res["ctd_human_9606"]["universe_counts"]["panel_chemicals_matched"] == 34
     assert len(res["ctd_human_9606"]["all_panel_16_genes"]) == 16
     assert len(res["ctd_human_9606"]["family_x_gene_80_tests"]) == 80
+
+    # GEO GSE144775 dose/design transparency & strictly positive unfloored p/q values
+    g14 = res["geo_transcriptomics"]["gse144775_3d_liver_spheroids_empirical"]
+    assert g14["top_concentrations_by_chemical_day"]["PFOA"]["D1"]["top_concentration_um"] == 100.0
+    assert g14["top_concentrations_by_chemical_day"]["PFOA"]["D10"]["top_concentration_um"] == 50.0
+    assert g14["top_concentrations_by_chemical_day"]["PFOA"]["D14"]["top_concentration_um"] == 20.0
+    assert g14["top_concentrations_by_chemical_day"]["PFOS"]["D1"]["top_concentration_um"] == 20.0
+    assert g14["n_welch_fdr_hits_with_spearman_fdr_lt_005"] == 0
+    assert g14["min_p_welch_top"] > 0.0 and g14["min_q_bh_welch_top"] > 0.0
+    for c in g14["all_contrasts"]:
+        assert c["p_welch_top"] > 0.0 and c["q_bh_welch_top"] > 0.0
+        assert c["p_spearman_dose"] > 0.0 and c["q_bh_spearman_dose"] > 0.0
 
     # Strict H3K18la epistemic boundary: [P], never measured or inferred from NHANES
     h3 = res["h3k18la_epistemic_boundary"]

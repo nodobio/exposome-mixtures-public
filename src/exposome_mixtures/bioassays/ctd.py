@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import csv
 import gzip
+import random
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
@@ -35,25 +36,47 @@ def benjamini_hochberg(pvalues: list[float]) -> list[float]:
     return [float(x) for x in out]
 
 
-def _curveball_trade(col_a: set[int], col_b: set[int], rng: np.random.Generator) -> bool:
-    """Perform one symmetric Strona et al. (2014) Curveball trade preserving all row & col degrees."""
+def _curveball_trade(col_a: set[int], col_b: set[int], py_rng: random.Random) -> bool:
+    """Perform one symmetric Strona et al. (2014) Curveball trade preserving all row & col degrees.
+
+    Draws a uniformly random partition of the symmetric difference ``(col_a ^ col_b)`` preserving
+    ``|col_a|`` and ``|col_b|`` by sampling strictly ``min(|diff_a|, |diff_b|)`` indices and moving
+    only the exchanged elements between the two Python sets.
+    """
     diff_a = col_a - col_b
-    if not diff_a:
+    da = len(diff_a)
+    if da == 0:
         return False
     diff_b = col_b - col_a
-    if not diff_b:
+    db = len(diff_b)
+    if db == 0:
         return False
-    na = len(diff_a)
-    pool = list(diff_a) + list(diff_b)
-    chosen_idx = rng.choice(len(pool), size=na, replace=False)
-    chosen_mask = np.zeros(len(pool), dtype=bool)
-    chosen_mask[chosen_idx] = True
-    new_diff_a = {pool[i] for i in range(len(pool)) if chosen_mask[i]}
-    new_diff_b = {pool[i] for i in range(len(pool)) if not chosen_mask[i]}
+    if db < da:
+        col_a, col_b = col_b, col_a
+        diff_a, diff_b = diff_b, diff_a
+        da, db = db, da
+    n = da + db
+    if da <= 32:
+        list_a = list(diff_a)
+        list_b = list(diff_b)
+        picked = py_rng.sample(range(n), da)
+        b_to_a = [list_b[i - da] for i in picked if i >= da]
+        if not b_to_a:
+            return True
+        keep_a = {list_a[i] for i in picked if i < da}
+        a_to_b = [x for x in list_a if x not in keep_a]
+        col_a.difference_update(a_to_b)
+        col_a.update(b_to_a)
+        col_b.difference_update(b_to_a)
+        col_b.update(a_to_b)
+        return True
+    pool = list(diff_a)
+    pool.extend(diff_b)
+    py_rng.shuffle(pool)
     col_a.difference_update(diff_a)
-    col_a.update(new_diff_a)
+    col_a.update(pool[:da])
     col_b.difference_update(diff_b)
-    col_b.update(new_diff_b)
+    col_b.update(pool[da:])
     return True
 
 
@@ -65,17 +88,19 @@ def run_degree_preserving_permutations(
     *,
     n_permutations: int = 10000,
     seed: int = 20261208,
-    burn_in_sweeps: int = 30,
+    burn_in_sweeps: int = 400,
+    thin_sweeps: int = 2,
     hub_pool_size: int = 400,
 ) -> tuple[dict[tuple[str, int], dict[str, float]], dict[str, Any]]:
     """Run exact doubly-stochastic Strona Curveball degree-preserving bipartite permutations.
 
     Every individual Curveball trade kernel ``P_{a,b}`` is symmetric and doubly stochastic
     while strictly preserving the exact row degree of every chemical and exact column degree
-    of every gene. Any composition or random mixture of doubly stochastic kernels leaves the
-    exact uniform distribution over all fixed-degree binary bipartite graphs strictly invariant.
+    of every gene. Pair selection distributions depend only on fixed initial indices (never on
+    the current adjacency matrix), so every sweep is symmetric and doubly stochastic and leaves
+    the exact uniform distribution over all fixed-degree binary bipartite graphs strictly invariant.
     """
-    rng = np.random.default_rng(seed)
+    py_rng = random.Random(seed)
     n_genes = len(gene_cols)
     orig_col_deg = np.array([len(s) for s in gene_cols], dtype=np.int32)
     orig_row_deg = np.zeros(n_chemicals, dtype=np.int32)
@@ -87,11 +112,12 @@ def run_degree_preserving_permutations(
     cols = [set(s) for s in gene_cols]
 
     # Symmetric hub pool containing top-degree genes UNION all 16 preregistered target genes
-    top_genes = np.argsort(-orig_col_deg)[: min(hub_pool_size, n_genes)].tolist()
-    hub_pool = np.array(sorted(set(top_genes) | set(target_gene_indices)), dtype=np.int32)
+    top_genes = np.argsort(-orig_col_deg, kind="mergesort")[: min(hub_pool_size, n_genes)].tolist()
+    hub_pool = sorted(set(top_genes) | set(target_gene_indices))
     n_hub = len(hub_pool)
+    randrange = py_rng.randrange
 
-    # Observed counts T_{family, gene} and global gene-set count T_{family, ALL16}
+    # Observed counts T_{family, gene}
     fam_names = sorted(family_chem_sets)
     obs: dict[tuple[str, int], int] = {}
     for fname in fam_names:
@@ -99,24 +125,34 @@ def run_degree_preserving_permutations(
         for gi in target_gene_indices:
             obs[(fname, gi)] = len(cols[gi] & fset)
 
-    # Burn-in: full-graph uniform random pairings + hub-pool pairings (strictly symmetric)
+    # Burn-in: hub-to-global cross-trades + global random pairings + periodic hub-pool pairings
+    # (>= 300,000 accepted trades on full human CTD graph under default burn_in_sweeps=400)
+    n_cross_burn = min(400, n_genes)
+    n_rand_burn = min(500, max(1, n_genes // 2))
+    h_order = list(hub_pool)
     n_trades_burn = 0
-    for _ in range(burn_in_sweeps):
-        # Hub pool full pairing
-        hperm = rng.permutation(hub_pool)
-        for k in range(0, n_hub - 1, 2):
-            if _curveball_trade(cols[int(hperm[k])], cols[int(hperm[k + 1])], rng):
+    for sw in range(burn_in_sweeps):
+        if sw % 10 == 0:
+            py_rng.shuffle(h_order)
+            for k in range(0, n_hub - 1, 2):
+                if _curveball_trade(cols[h_order[k]], cols[h_order[k + 1]], py_rng):
+                    n_trades_burn += 1
+        for _c in range(n_cross_burn):
+            a = hub_pool[randrange(n_hub)]
+            b = randrange(n_genes)
+            if a != b and _curveball_trade(cols[a], cols[b], py_rng):
                 n_trades_burn += 1
-        # Sample 1,500 random all-gene pairs per sweep
-        r_pairs = rng.integers(0, n_genes, size=(min(1500, n_genes // 2), 2))
-        for a, b in r_pairs:
-            if a != b and _curveball_trade(cols[int(a)], cols[int(b)], rng):
+        for _r in range(n_rand_burn):
+            a = randrange(n_genes)
+            b = randrange(n_genes)
+            if a != b and _curveball_trade(cols[a], cols[b], py_rng):
                 n_trades_burn += 1
 
-    # Collect n_permutations samples
+    # Collect n_permutations thinned samples
     n_t = len(target_gene_indices)
     n_f = len(fam_names)
     ge_counts = np.zeros((n_f, n_t), dtype=np.int64)
+    le_counts = np.zeros((n_f, n_t), dtype=np.int64)
     sum_vals = np.zeros((n_f, n_t), dtype=np.float64)
     sum_sq = np.zeros((n_f, n_t), dtype=np.float64)
     fam_list = [family_chem_sets[fn] for fn in fam_names]
@@ -126,26 +162,32 @@ def run_degree_preserving_permutations(
     all_idx = fam_names.index("all_panel") if "all_panel" in fam_names else 0
     trace_total = np.empty(n_permutations, dtype=np.float64)
 
+    t_order = list(target_gene_indices)
+    n_thin = max(1, int(thin_sweeps))
+    n_cross_thin = max(12, n_t)
+    n_bg_thin = max(4, n_t // 2)
     n_trades_sample = 0
-    for b in range(n_permutations):
-        # Directly trade every preregistered target gene with one random hub-pool partner
-        # and one random global partner (plus global background trades); each P_{a,b} is
-        # doubly stochastic so uniform fixed-degree stationary distribution is exact.
-        order_t = rng.permutation(n_t)
-        hub_partners = hub_pool[rng.integers(0, n_hub, size=n_t)]
-        glob_partners = rng.integers(0, n_genes, size=n_t)
-        for pos in order_t:
-            gidx = target_gene_indices[int(pos)]
-            hp = int(hub_partners[int(pos)])
-            if gidx != hp and _curveball_trade(cols[gidx], cols[hp], rng):
-                n_trades_sample += 1
-            gp = int(glob_partners[int(pos)])
-            if gidx != gp and _curveball_trade(cols[gidx], cols[gp], rng):
-                n_trades_sample += 1
-        bg_pairs = rng.integers(0, n_genes, size=(n_t, 2))
-        for a, b_idx in bg_pairs:
-            if a != b_idx and _curveball_trade(cols[int(a)], cols[int(b_idx)], rng):
-                n_trades_sample += 1
+    for b_step in range(n_permutations):
+        for _ in range(n_thin):
+            py_rng.shuffle(t_order)
+            for gidx in t_order:
+                hp = hub_pool[randrange(n_hub)]
+                if gidx != hp and _curveball_trade(cols[gidx], cols[hp], py_rng):
+                    n_trades_sample += 1
+                for _g in range(3):
+                    gp = randrange(n_genes)
+                    if gidx != gp and _curveball_trade(cols[gidx], cols[gp], py_rng):
+                        n_trades_sample += 1
+            for _c in range(n_cross_thin):
+                a = hub_pool[randrange(n_hub)]
+                b = randrange(n_genes)
+                if a != b and _curveball_trade(cols[a], cols[b], py_rng):
+                    n_trades_sample += 1
+            for _r in range(n_bg_thin):
+                a = randrange(n_genes)
+                b = randrange(n_genes)
+                if a != b and _curveball_trade(cols[a], cols[b], py_rng):
+                    n_trades_sample += 1
 
         # Score all (family, target_gene) counts
         tot_all = 0
@@ -153,13 +195,16 @@ def run_degree_preserving_permutations(
             cg = cols[gidx]
             for fi, fset in enumerate(fam_list):
                 cnt = len(cg & fset)
-                if cnt >= obs_mat[fi, ti]:
+                ov = obs_mat[fi, ti]
+                if cnt >= ov:
                     ge_counts[fi, ti] += 1
+                if cnt <= ov:
+                    le_counts[fi, ti] += 1
                 sum_vals[fi, ti] += cnt
                 sum_sq[fi, ti] += cnt * cnt
                 if fi == all_idx:
                     tot_all += cnt
-        trace_total[b] = tot_all
+        trace_total[b_step] = tot_all
 
     # Verify EXACT degree invariance after all burn-in + sampling trades
     final_col_deg = np.array([len(s) for s in cols], dtype=np.int32)
@@ -180,49 +225,62 @@ def run_degree_preserving_permutations(
             mean_v = float(sum_vals[fi, ti] / n_permutations)
             var_v = max(0.0, float(sum_sq[fi, ti] / n_permutations - mean_v * mean_v))
             sd_v = float(np.sqrt(var_v))
-            # Phipson-Smyth (2010) exact finite-sample empirical p-value
+            # Phipson-Smyth (2010) finite-sample empirical p-values (enrichment & depletion)
             p_emp = float((1 + ge_counts[fi, ti]) / (n_permutations + 1))
+            p_dep = float((1 + le_counts[fi, ti]) / (n_permutations + 1))
             z_emp = float((obs_mat[fi, ti] - mean_v) / sd_v) if sd_v > 1e-12 else 0.0
             results[(fn, gi)] = {
                 "null_mean": round(mean_v, 4),
                 "null_sd": round(sd_v, 4),
                 "perm_z": round(z_emp, 4),
                 "p_perm": p_emp,
+                "p_perm_depletion": p_dep,
                 "ge_count": int(ge_counts[fi, ti]),
+                "le_count": int(le_counts[fi, ti]),
             }
 
-    # Lag-10 autocorrelation diagnostic of trace_total
+    # Autocorrelation diagnostic of trace_total
     def _autocorr(x: np.ndarray, lag: int) -> float:
         if len(x) <= lag or np.std(x) < 1e-12:
             return 0.0
         return float(np.corrcoef(x[:-lag], x[lag:])[0, 1])
 
-    # Geyer-truncated initial positive sequence estimate for effective sample size (ESS)
+    # Initial positive sequence estimate for effective sample size (ESS) up to lag n_permutations // 2
     tau_int = 1.0
-    max_lag = min(200, n_permutations // 10)
+    max_lag = min(1000, n_permutations // 2)
     for lag in range(1, max_lag):
         ac = _autocorr(trace_total, lag)
         if ac <= 0.0:
             break
         tau_int += 2.0 * ac
-    ess_trace = float(n_permutations / max(1.0, tau_int))
+    ess_trace = round(float(n_permutations / max(1.0, tau_int)), 1)
+    ac1 = round(_autocorr(trace_total, 1), 4)
+    ac10 = round(_autocorr(trace_total, 10), 4)
+    ac100 = round(_autocorr(trace_total, 100), 4)
 
     diag = {
         "algorithm": "Strona et al. 2014 doubly-stochastic Curveball bipartite degree-preserving trades",
         "n_permutations": n_permutations,
         "seed": seed,
-        "burn_in_sweeps": burn_in_sweeps,
+        "burn_in_sweeps": int(burn_in_sweeps),
+        "thin_sweeps": n_thin,
         "hub_pool_size": int(n_hub),
+        "accepted_burn_in_trades": int(n_trades_burn),
         "accepted_trades_burn_in": int(n_trades_burn),
         "accepted_trades_sampling": int(n_trades_sample),
         "max_row_degree_drift": max_row_drift,
         "max_col_degree_drift": max_col_drift,
         "trace_all_panel_16genes_mean": round(float(np.mean(trace_total)), 3),
         "trace_all_panel_16genes_sd": round(float(np.std(trace_total)), 3),
-        "trace_autocorr_lag1": round(_autocorr(trace_total, 1), 4),
-        "trace_autocorr_lag10": round(_autocorr(trace_total, 10), 4),
-        "trace_autocorr_lag100": round(_autocorr(trace_total, 100), 4),
-        "trace_effective_sample_size": round(ess_trace, 1),
+        "lag1_autocorr": ac1,
+        "lag10_autocorr": ac10,
+        "lag100_autocorr": ac100,
+        "trace_autocorr_lag1": ac1,
+        "trace_autocorr_lag10": ac10,
+        "trace_autocorr_lag100": ac100,
+        "ess": ess_trace,
+        "trace_effective_sample_size": ess_trace,
+        "ess_method": "Initial positive autocorrelation truncation (max_lag = min(1000, n_permutations // 2))",
     }
     return results, diag
 
@@ -258,6 +316,8 @@ def run_ctd_convergence(
     out_csv: Path,
     seed: int = 20261208,
     n_permutations: int | None = None,
+    burn_in_sweeps: int = 400,
+    thin_sweeps: int = 2,
 ) -> dict[str, Any]:
     """Stream CTD human interactions and compute hypergeometric + 10k permutation enrichment."""
     ctd_cfg = pathways_cfg["ctd_analysis"]
@@ -454,6 +514,8 @@ def run_ctd_convergence(
         family_chem_sets=family_chem_sets,
         n_permutations=n_perm,
         seed=seed,
+        burn_in_sweeps=burn_in_sweeps,
+        thin_sweeps=thin_sweeps,
     )
 
     # Assemble family x gene table (primary FDR family: 5 families x 16 genes = 80 tests)
@@ -526,6 +588,7 @@ def run_ctd_convergence(
                 "perm_null_sd": ps["null_sd"],
                 "perm_z": ps["perm_z"],
                 "p_perm": ps["p_perm"],
+                "p_perm_depletion": ps["p_perm_depletion"],
             }
         )
 
@@ -576,6 +639,19 @@ def run_ctd_convergence(
     for r, qv in zip(chem_coverage_rows, q_c):
         r["q_bh_16gene_set"] = qv
 
+    hif1a_row = next((r for r in all_panel_rows if r["gene_symbol"] == "HIF1A"), None)
+    bpf_row = next((r for r in chem_coverage_rows if r["short_name"] == "BPF"), None)
+    multi_mesh_panel = [r["short_name"] for r in chem_coverage_rows if len(r["ctd_mesh_matched"]) > 1]
+    n_bg_chems = n_chems_univ - n_all
+    bpf_mesh_merge_note = (
+        f"Asymmetric MeSH synonym merging: among the {n_all} panel chemicals, only BPF "
+        f"(DTXSID9022445; {', '.join(bpf_row['ctd_mesh_matched']) if bpf_row else 'C000611646 + C008745'}; "
+        f"{bpf_row['ctd_total_human_genes'] if bpf_row else 0} unique human genes combined) merged two "
+        f"synonymous CTD MeSH identifiers (C000611646 + C008745) into a single panel node, while the "
+        f"other {n_all - len(multi_mesh_panel)} panel chemicals mapped 1:1 to a single MeSH ID and the "
+        f"{n_bg_chems:,} non-panel background chemicals remained indexed by unmerged raw MESH:<id> keys."
+    )
+
     return {
         "organism_id": int(org_id),
         "organism_name": ctd_cfg["organism_name"],
@@ -600,9 +676,31 @@ def run_ctd_convergence(
             "note": (
                 "Naive hypergeometric tests inflate significance for heavily published chemicals "
                 "(e.g., BPA, PFOA); degree-preserving bipartite permutation controls directly for "
-                "both chemical citation intensity and gene annotation degree."
+                "both chemical citation intensity and gene annotation degree. Binary edges do not "
+                "distinguish direction, assay specificity, or curated citation multiplicity."
             ),
         },
+        "hif1a_depletion_z_score": hif1a_row["perm_z"] if hif1a_row else None,
+        "hif1a_depletion_summary": (
+            {
+                "gene_symbol": "HIF1A",
+                "k_observed_of_34": hif1a_row["k_observed_of_34"],
+                "perm_null_mean": hif1a_row["perm_null_mean"],
+                "perm_null_sd": hif1a_row["perm_null_sd"],
+                "perm_z": hif1a_row["perm_z"],
+                "p_perm_enrichment": hif1a_row["p_perm"],
+                "q_bh_perm_enrichment": hif1a_row["q_bh_perm"],
+                "p_perm_depletion": hif1a_row["p_perm_depletion"],
+                "note": (
+                    "HIF1A shows marked under-representation (depletion) relative to the degree-preserving "
+                    "null expectation, reflecting fewer recorded links among panel chemicals than expected "
+                    "from its high global CTD degree."
+                ),
+            }
+            if hif1a_row
+            else None
+        ),
+        "bpf_mesh_merge_note": bpf_mesh_merge_note,
         "permutation_diagnostics": perm_diag,
         "all_panel_16_genes": all_panel_rows,
         "family_x_gene_80_tests": fam_gene_rows,

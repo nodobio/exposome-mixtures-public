@@ -42,6 +42,10 @@ cycles:
       - DR1TOT_I
       - PAQ_I
       - FASTQX_I
+      - DIQ_I
+      - BPQ_I
+      - MCQ_I
+      - RXQ_RX_I
 
   validation_2017_2018:
     code: "J"
@@ -78,6 +82,10 @@ cycles:
       - DR1TOT_J
       - PAQ_J
       - FASTQX_J
+      - DIQ_J
+      - BPQ_J
+      - MCQ_J
+      - RXQ_RX_J
 
   ancillary_2011_2012_thyroid:
     code: "G"
@@ -102,6 +110,10 @@ cycles:
       - DR1TOT_G
       - PAQ_G
       - FASTQX_G
+      - DIQ_G
+      - BPQ_G
+      - MCQ_G
+      - RXQ_RX_G
 
   ancillary_2013_2014_edc:
     code: "H"
@@ -132,6 +144,10 @@ cycles:
       - DR1TOT_H
       - PAQ_H
       - FASTQX_H
+      - DIQ_H
+      - BPQ_H
+      - MCQ_H
+      - RXQ_RX_H
 
   ancillary_2021_2023_pfas:
     code: "L"
@@ -160,6 +176,10 @@ cycles:
       - DR1TOT_L
       - PAQ_L
       - FASTQX_L
+      - DIQ_L
+      - BPQ_L
+      - MCQ_L
+      - RXQ_RX_L
 
 ancillary_manifest_path: "data/curated/manifest_nhanes_ancillary_sha256.json"
 

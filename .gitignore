@@ -26,5 +26,6 @@ data/raw_*/
 *.gz
 *.zip
 *.xlsx
+!tables/Supplementary_Tables_S1-S6.xlsx
 *.tar.gz
 *.part

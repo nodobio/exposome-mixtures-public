@@ -3,12 +3,13 @@ title: "exposome-mixtures-public: Human Co-Exposure, Bioassay Convergence, and C
 message: "If you use this software or reproducible workflow, please cite it using the metadata below."
 type: software
 license: MIT
-version: 0.1.1
+version: 0.2.0
 date-released: "2026-12-09"
 authors:
-  - family-names: "Estrada Cendón"
+  - family-names: "Estrada-Cendón"
     given-names: "Jorge Luis"
-    affiliation: "Benemérita Universidad Autónoma de Puebla (BUAP)"
+    orcid: "https://orcid.org/0009-0005-2096-7475"
+    affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
     email: "nodobioo@gmail.com"
 keywords:
   - exposome

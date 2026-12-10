@@ -10,10 +10,13 @@ import pytest
 
 from exposome_mixtures.io_provenance import parse_utc_iso, read_json_strict
 from exposome_mixtures.pbpk.models import (
+    FUP_MIN_POSITIVE_HTTK,
     PBTKParams,
     armitage_free_fraction_invitro,
+    armitage_free_fraction_ionized_tox21,
     calibrate_pfas_reabsorption,
     compute_ca_ia_receptor_metrics,
+    dubois_bsa_m2,
     estimate_ce_24h_g_day,
     httk_3compartmentss_css,
     reverse_dosimetry_dehp_molar_edi_mg_kg_d,
@@ -35,6 +38,14 @@ def test_curated_regulatory_benchmarks_and_httk_tables() -> None:
     assert np.isclose(bm["PFHxS"]["hbgv_legacy_mg_kg_d"], 2.0e-5)
     assert np.isclose(bm["BPA"]["hbgv_current_mg_kg_d"], 2.0e-7)
     assert np.isclose(bm["BPA"]["hbgv_legacy_mg_kg_d"], 0.05)
+    assert np.isclose(bm["D24"]["hbgv_current_mg_kg_d"], 0.21)
+    assert np.isclose(bm["D24"]["hbgv_legacy_mg_kg_d"], 0.005)
+    assert np.isclose(bm["BP3"]["fue_mean"], 0.01)
+    assert np.isclose(bm["BP3"]["fue_systemic_mean"], 0.10)
+    assert np.isclose(bm["BP3"]["hbgv_systemic_alt_mg_kg_d"], 0.679)
+    assert {"benchmark_tier", "jurisdiction", "fue_systemic_mean", "hbgv_systemic_alt_mg_kg_d"}.issubset(bench.columns)
+    for proxy_id in ("BPS", "BP3", "PPB", "DiBP"):
+        assert bm[proxy_id]["benchmark_tier"] == "screening_or_proxy"
 
     httk_path = REPO_ROOT / "data" / "curated" / "httk_v3_parameters.csv"
     assert httk_path.is_file()
@@ -78,11 +89,25 @@ def test_httk_3compartmentss_and_armitage_monotonicity() -> None:
     zero_fup = httk_3compartmentss_css(1e-3, 390.56, 0.0, 2.6, apply_fup_floor=True)
     assert np.isclose(float(zero_fup["f_up_eff"]), 0.005)
 
-    # Armitage free fraction declines with increasing lipophilicity
+    # Positive f_up floor (httk 1e-4), DuBois BSA de-indexing, and gut first-pass scaling
+    bsa_ref = float(dubois_bsa_m2(70.0, 170.0))
+    assert 1.75 < bsa_ref < 1.88
+    floored = httk_3compartmentss_css(1e-3, 312.36, 3.22e-6, 427.0, apply_fup_floor=True, min_positive_fup=FUP_MIN_POSITIVE_HTTK)
+    assert np.isclose(float(floored["f_up_eff"]), FUP_MIN_POSITIVE_HTTK)
+    fg1 = httk_3compartmentss_css(1e-3, 228.29, 0.04, 20.0, f_gut=1.0)
+    fg02 = httk_3compartmentss_css(1e-3, 228.29, 0.04, 20.0, f_gut=0.02)
+    assert np.isclose(float(fg02["css_free_uM"]), 0.02 * float(fg1["css_free_uM"]))
+    deidx = httk_3compartmentss_css(1e-3, 228.29, 0.04, 0.0, bw_kg=100.0, egfr_ml_min=90.0, height_cm=185.0, deindex_egfr_bsa=True)
+    raw_idx = httk_3compartmentss_css(1e-3, 228.29, 0.04, 0.0, bw_kg=100.0, egfr_ml_min=90.0, height_cm=185.0, deindex_egfr_bsa=False)
+    assert float(deidx["css_free_uM"]) < float(raw_idx["css_free_uM"])
+
+    # Armitage free fraction declines with increasing lipophilicity; ionized Tox21 stays bounded
     f_hydro = armitage_free_fraction_invitro(-1.0)
     f_mid = armitage_free_fraction_invitro(3.0)
     f_lipo = armitage_free_fraction_invitro(6.5)
     assert 1.0 >= f_hydro >= f_mid >= f_lipo >= 0.01
+    f_pfoa_ion = armitage_free_fraction_ionized_tox21(3.106, "-4.2", human_fup=0.00224)
+    assert 0.0 < f_pfoa_ion <= 1.0
 
 
 def test_pbtk_ode_mass_balance_and_pfas_analytical_consistency() -> None:
@@ -152,6 +177,19 @@ def test_exp3_output_invariants_when_present() -> None:
     assert set(d3["pooled_2015_2018"]["ablations"].keys()) >= {
         "A1_arnt_competition_ON",
         "A2_no_albumin_binding_fup_1",
+        "A2b_unfloored_fup_no_binding",
         "A3_unfiltered_cytotox_burst_fup",
         "A4_hbgv_current_vs_legacy_delta_pct_hi_ge_1",
     }
+    assert d3["preregistration_lock_verified"] is True
+    pool = d3["pooled_2015_2018"]
+    assert pool["a3_monotonicity_check"]["n_potency_inversions"] == 0
+    assert pool["a3_monotonicity_check"]["n_participant_ber_inversions"] == 0
+    assert pool["ablations"]["A3_unfiltered_cytotox_burst_fup"]["global_min_ber"]["p50"] <= pool["bioactivity_primary_selective_fup"]["global_min_ber"]["p50"] + 1e-9
+    assert pool["bioactivity_primary_selective_fup"]["global_e_ia_differs_from_ca_hill"] is True
+    assert pool["regulatory_risk"]["efsa_2019_phthalates_group_hq"]["n"] < pool["n_domain"]
+    cmp_j = d3["clinical_explanatory_comparison_validation_J"]
+    assert cmp_j["continuous_bh_fdr_summary"]["m_total"] == 30
+    first_oid = next(iter(cmp_j["continuous_models"]))
+    first_pred = next(iter(cmp_j["continuous_models"][first_oid]))
+    assert "q_bh_all30" in cmp_j["continuous_models"][first_oid][first_pred]

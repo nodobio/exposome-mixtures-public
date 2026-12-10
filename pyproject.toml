@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exposome-mixtures"
-version = "0.1.1"
+version = "0.2.0"
 description = "Reproducible Python 3.12 workflow for human pesticide and EDC mixture co-exposure, bioassay convergence, and cumulative PBPK risk assessment."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 authors = [
-    { name = "Jorge Luis Estrada Cendón", email = "nodobioo@gmail.com" },
+    { name = "Jorge Luis Estrada-Cendón", email = "nodobioo@gmail.com" },
 ]
 keywords = [
     "exposome",

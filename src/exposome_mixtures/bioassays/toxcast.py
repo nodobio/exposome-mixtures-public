@@ -454,6 +454,11 @@ def run_toxcast_extraction(
                 ice_flag_count = int(ice.get("ice_flag_count", 0))
                 is_selective_z3_qc = bool(is_selective_z3 and ice_flag_count <= max_mc6)
 
+                is_human = meta["organism"].strip().lower() == "human"
+                is_empirical_cyto = bool(
+                    cyto_nhit >= 3 and cyto_lb_um is not None and cyto_lb_um < 1000.0
+                )
+
                 for axis_id in axes_sorted:
                     csv_rows.append(
                         {
@@ -471,6 +476,7 @@ def run_toxcast_extraction(
                             "is_canonical_assay": str(meta["is_canonical"]),
                             "assay_source": meta["assay_source"],
                             "organism": meta["organism"],
+                            "is_human": str(is_human),
                             "cell_short_name": meta["cell_short_name"],
                             "signal_direction": meta["signal_direction"],
                             "n_samples_tested": len(samps),
@@ -488,6 +494,7 @@ def run_toxcast_extraction(
                             "global_mad": f"{gmad:.6f}",
                             "cytotox_nhit": cyto_nhit,
                             "cytotox_ntested": cyto_ntested,
+                            "is_empirical_cytotox": str(is_empirical_cyto),
                             "z_score": f"{z_score:.4f}" if z_score is not None else "",
                             "below_cytotox_lower_bound": str(below_lb),
                             "is_active_raw": str(is_active_raw),
@@ -512,11 +519,11 @@ def run_toxcast_extraction(
     fieldnames = [
         "dtxsid", "casrn", "chemical_name", "short_name", "family", "role", "persistence",
         "receptor_axis", "target_genes", "aeid", "aenm", "is_canonical_assay",
-        "assay_source", "organism", "cell_short_name", "signal_direction",
+        "assay_source", "organism", "is_human", "cell_short_name", "signal_direction",
         "n_samples_tested", "n_samples_active_hitc90", "n_samples_active_hitc50",
         "max_hitc", "median_hitc", "ac50_um", "ac50_min_um", "log10_ac50_um", "bmd_um",
         "cytotox_median_log", "cytotox_median_um", "cytotox_lower_bound_um", "global_mad",
-        "cytotox_nhit", "cytotox_ntested", "z_score", "below_cytotox_lower_bound",
+        "cytotox_nhit", "cytotox_ntested", "is_empirical_cytotox", "z_score", "below_cytotox_lower_bound",
         "is_active_raw", "is_active_hitc50", "is_selective_z3", "is_selective_z3_qc",
         "is_burst_artifact", "analytical_qc",
         "ice_v42_call", "ice_v42_ac50_um", "ice_v42_acc_um", "ice_v42_top_of_curve",
@@ -630,6 +637,13 @@ def run_toxcast_extraction(
                 "cytotox_median_um": round(cyto["cytotox_median_um"], 4) if cyto and cyto["cytotox_median_um"] is not None else None,
                 "cytotox_lower_bound_um": round(cyto["cytotox_lower_bound_um"], 4) if cyto and cyto["cytotox_lower_bound_um"] is not None else None,
                 "cytotox_nhit": cyto["nhit"] if cyto else 0,
+                "cytotox_ntested": cyto["ntested"] if cyto else 0,
+                "cytotox_nhit_lt_3": bool(cyto["nhit"] < 3) if cyto else None,
+                "cytotox_is_default_1000_um": bool(
+                    cyto["cytotox_lower_bound_um"] is not None and cyto["cytotox_lower_bound_um"] >= 1000.0
+                )
+                if cyto
+                else None,
                 "n_assays_tested": len(sub_u),
                 "n_active_raw_hitc90": len(raw_u),
                 "n_selective_z3": len(sel_u),
@@ -641,6 +655,309 @@ def run_toxcast_extraction(
         )
 
     qc_counts = dict(sorted(Counter(r["analytical_qc"] for r in uniq_pairs.values()).items()))
+
+    # Comprehensive selectivity quality audit (flags, default 1,000 uM cytotox, species, QC, replicates, direction)
+    all_u = list(uniq_pairs.values())
+    raw_u_list = [r for r in all_u if r["is_active_raw"] == "True"]
+    sel_u_list = [r for r in all_u if r["is_selective_z3"] == "True"]
+    axes_by_pair: dict[tuple[str, int], list[str]] = defaultdict(list)
+    for r in csv_rows:
+        axes_by_pair[(r["dtxsid"], int(r["aeid"]))].append(r["receptor_axis"])
+
+    def _subset_selective_summary(pred_fn: Any) -> dict[str, Any]:
+        sub_u = [r for r in all_u if pred_fn(r)]
+        sub_raw = [r for r in sub_u if r["is_active_raw"] == "True"]
+        sub_sel = [r for r in sub_u if r["is_selective_z3"] == "True"]
+        sub_ax_sel = [r for r in csv_rows if r["is_selective_z3"] == "True" and pred_fn(r)]
+        by_ax: dict[str, int] = {}
+        n_5fam = 0
+        for ax in pathways_cfg["receptor_axes"]:
+            aid = ax["axis_id"]
+            hits_a = [r for r in sub_ax_sel if r["receptor_axis"] == aid]
+            by_ax[aid] = len(hits_a)
+            if len({r["family"] for r in hits_a}) == 5:
+                n_5fam += 1
+        n_r = len(sub_raw)
+        n_s = len(sub_sel)
+        return {
+            "n_tested_pairs": len(sub_u),
+            "n_active_raw": n_r,
+            "n_selective_hits": n_s,
+            "pct_of_primary_selective_hits": round(100.0 * n_s / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            "n_burst_removed": n_r - n_s,
+            "pct_burst_removed": round(100.0 * (n_r - n_s) / n_r, 2) if n_r else 0.0,
+            "n_chemicals_selective": len({r["short_name"] for r in sub_sel}),
+            "n_axes_with_selective_hits": sum(1 for v in by_ax.values() if v > 0),
+            "n_axes_with_all_5_families": n_5fam,
+            "selective_hits_by_axis_rows": by_ax,
+        }
+
+    # (1) Quality flags (ICE v4.2 only; PubChem v4.3 export lacks mc6 flags)
+    def _flag_dist(rows_in: list[dict[str, Any]]) -> tuple[dict[str, int], int]:
+        cnt: Counter[str] = Counter()
+        max_obs = 0
+        for r in rows_in:
+            fc = r["ice_v42_flag_count"]
+            if fc == "" or fc is None:
+                cnt["unmatched"] += 1
+            else:
+                iv = int(fc)
+                cnt[str(iv)] += 1
+                if iv > max_obs:
+                    max_obs = iv
+        ordered = {k: cnt[k] for k in sorted(cnt, key=lambda x: (x == "unmatched", int(x) if x.isdigit() else 999))}
+        return ordered, max_obs
+
+    flag_dist_raw, max_flag_raw = _flag_dist(raw_u_list)
+    flag_dist_sel, max_flag_sel = _flag_dist(sel_u_list)
+    unmatched_sel_pairs = sorted(
+        [
+            {
+                "dtxsid": r["dtxsid"],
+                "short_name": r["short_name"],
+                "family": r["family"],
+                "receptor_axes": sorted(axes_by_pair[(r["dtxsid"], int(r["aeid"]))]),
+                "aeid": int(r["aeid"]),
+                "aenm": r["aenm"],
+                "ac50_um": float(r["ac50_um"]) if r["ac50_um"] else None,
+            }
+            for r in sel_u_list
+            if r["ice_v42_flag_count"] == "" or r["ice_v42_flag_count"] is None
+        ],
+        key=lambda x: (x["short_name"], x["aeid"]),
+    )
+
+    # (2) Cytotoxicity default 1,000 uM placeholder audit (both nhit < 3 and lb == 1000.0)
+    tested_chem_cyto = [c for c in by_chemical if c["n_assays_tested"] > 0]
+    nhit_lt3_chems = sorted(c["short_name"] for c in tested_chem_cyto if c["cytotox_nhit"] < 3)
+    nhit_3_4_def_chems = sorted(
+        c["short_name"]
+        for c in tested_chem_cyto
+        if c["cytotox_nhit"] >= 3 and c["cytotox_lower_bound_um"] is not None and c["cytotox_lower_bound_um"] == 1000.0
+    )
+    lb_eq_1000_chems = sorted(
+        c["short_name"]
+        for c in tested_chem_cyto
+        if c["cytotox_lower_bound_um"] is not None and c["cytotox_lower_bound_um"] == 1000.0
+    )
+    lb_ge_1000_chems = sorted(
+        c["short_name"]
+        for c in tested_chem_cyto
+        if c["cytotox_lower_bound_um"] is not None and c["cytotox_lower_bound_um"] >= 1000.0
+    )
+    med_eq_1000_chems = sorted(
+        c["short_name"]
+        for c in tested_chem_cyto
+        if c["cytotox_median_um"] is not None and c["cytotox_median_um"] == 1000.0
+    )
+    emp_chems = sorted(
+        c["short_name"]
+        for c in tested_chem_cyto
+        if c["cytotox_nhit"] >= 3 and c["cytotox_lower_bound_um"] is not None and c["cytotox_lower_bound_um"] < 1000.0
+    )
+    emp_objs = [c for c in tested_chem_cyto if c["short_name"] in set(emp_chems)]
+    pfhxs_obj = next((c for c in tested_chem_cyto if c["short_name"] == "PFHxS"), None)
+    other_ntested = [c["cytotox_ntested"] for c in tested_chem_cyto if c["short_name"] != "PFHxS"]
+
+    sel_nhit_lt3 = [r for r in sel_u_list if int(r["cytotox_nhit"]) < 3]
+    sel_nhit_3_4_def = [
+        r for r in sel_u_list
+        if int(r["cytotox_nhit"]) >= 3 and r["cytotox_lower_bound_um"] and float(r["cytotox_lower_bound_um"]) == 1000.0
+    ]
+    sel_lb_eq_1000 = [r for r in sel_u_list if r["cytotox_lower_bound_um"] and float(r["cytotox_lower_bound_um"]) == 1000.0]
+    sel_lb_ge_1000 = [r for r in sel_u_list if r["cytotox_lower_bound_um"] and float(r["cytotox_lower_bound_um"]) >= 1000.0]
+    sel_med_eq_1000 = [r for r in sel_u_list if r["cytotox_median_um"] and float(r["cytotox_median_um"]) == 1000.0]
+    emp_summary = _subset_selective_summary(lambda r: r["is_empirical_cytotox"] == "True")
+    emp_summary.update(
+        {
+            "n_tested_chemicals": len(emp_chems),
+            "chemicals": emp_chems,
+            "cytotox_nhit_range": [min(c["cytotox_nhit"] for c in emp_objs), max(c["cytotox_nhit"] for c in emp_objs)]
+            if emp_objs
+            else [],
+            "cytotox_lower_bound_um_range": [
+                min(c["cytotox_lower_bound_um"] for c in emp_objs),
+                max(c["cytotox_lower_bound_um"] for c in emp_objs),
+            ]
+            if emp_objs
+            else [],
+        }
+    )
+
+    # (3) Species breakdown & human-only summary
+    org_all_counts = dict(sorted(Counter(r["organism"] for r in all_u).items(), key=lambda kv: (-kv[1], kv[0])))
+    org_sel_counts = dict(sorted(Counter(r["organism"] for r in sel_u_list).items(), key=lambda kv: (-kv[1], kv[0])))
+    non_human_sel_pairs = sorted(
+        [
+            {
+                "dtxsid": r["dtxsid"],
+                "short_name": r["short_name"],
+                "family": r["family"],
+                "receptor_axes": sorted(axes_by_pair[(r["dtxsid"], int(r["aeid"]))]),
+                "aeid": int(r["aeid"]),
+                "aenm": r["aenm"],
+                "organism": r["organism"],
+                "signal_direction": r["signal_direction"],
+                "ac50_um": float(r["ac50_um"]) if r["ac50_um"] else None,
+                "z_score": float(r["z_score"]) if r["z_score"] else None,
+                "analytical_qc": r["analytical_qc"],
+            }
+            for r in sel_u_list
+            if r["is_human"] != "True"
+        ],
+        key=lambda x: (x["ac50_um"] if x["ac50_um"] is not None else 1e9, x["short_name"], x["aeid"]),
+    )
+    n_tested_human = org_all_counts.get("human", 0)
+    n_sel_human = org_sel_counts.get("human", 0)
+
+    # (4) Analytical QC breakdown across selective hits & pass-only summary
+    qc_sel_counts = dict(sorted(Counter(r["analytical_qc"] for r in sel_u_list).items()))
+    caution_by_chem = dict(
+        sorted(Counter(r["short_name"] for r in sel_u_list if r["analytical_qc"] == "caution").items(), key=lambda kv: (-kv[1], kv[0]))
+    )
+    caution_by_fam = dict(
+        sorted(Counter(r["family"] for r in sel_u_list if r["analytical_qc"] == "caution").items(), key=lambda kv: (-kv[1], kv[0]))
+    )
+    na_qc_by_chem = dict(
+        sorted(Counter(r["short_name"] for r in sel_u_list if r["analytical_qc"] == "not_assessed").items(), key=lambda kv: (-kv[1], kv[0]))
+    )
+
+    # (5) Multi-sample replicate concordance across selective hits
+    n_sel_single = sum(1 for r in sel_u_list if int(r["n_samples_tested"]) == 1)
+    n_sel_multi = sum(1 for r in sel_u_list if int(r["n_samples_tested"]) > 1)
+    n_discordant_spid = sum(
+        1 for r in sel_u_list if int(r["n_samples_tested"]) > 1 and int(r["n_samples_active_hitc90"]) < int(r["n_samples_tested"])
+    )
+    n_med_ge_090 = sum(1 for r in sel_u_list if r["median_hitc"] and float(r["median_hitc"]) >= 0.90)
+    n_med_ge_050 = sum(1 for r in sel_u_list if r["median_hitc"] and float(r["median_hitc"]) >= 0.50)
+
+    # (6) Signal direction breakdown
+    dir_all_counts = dict(sorted(Counter(r["signal_direction"] for r in all_u).items(), key=lambda kv: (-kv[1], kv[0])))
+    dir_sel_counts = dict(sorted(Counter(r["signal_direction"] for r in sel_u_list).items(), key=lambda kv: (-kv[1], kv[0])))
+    dir_by_axis: dict[str, dict[str, int]] = {}
+    for ax in pathways_cfg["receptor_axes"]:
+        aid = ax["axis_id"]
+        sub_ax = [r for r in csv_rows if r["receptor_axis"] == aid and r["is_selective_z3"] == "True"]
+        dc = Counter(r["signal_direction"] for r in sub_ax)
+        dir_by_axis[aid] = {k: int(dc.get(k, 0)) for k in ("gain", "loss", "bidirectional")}
+
+    selectivity_quality_audit: dict[str, Any] = {
+        "primary_rule_statement": (
+            "Primary is_selective_z3 enforces hitc >= 0.90, Z >= 3.0, and ac50_um < cytotox_lower_bound_um "
+            "with NO quality-flag filter applied. Secondary is_selective_z3_qc additionally requires "
+            f"matched NTP ICE invitroDBv4.2 'Flag information' count <= {max_mc6} (invitrodb v4.3 mc6 flags "
+            "are absent from the PubChem summary export); unmatched pairs default to 0 flags, and the maximum "
+            f"observed ICE v4.2 flag count among active pairs is {max_flag_raw}, so selective_z3_primary == "
+            f"selective_z3_and_ice_qc ({n_sel_z3} == {n_sel_z3_qc})."
+        ),
+        "ice_v42_flag_audit": {
+            "max_ice_flag_count_threshold": max_mc6,
+            "max_ice_flag_count_observed": max_flag_raw,
+            "max_ice_flag_count_observed_selective": max_flag_sel,
+            "unmatched_defaults_to_zero": True,
+            "flag_count_distribution": flag_dist_raw,
+            "flag_count_distribution_selective": flag_dist_sel,
+            "n_unmatched_selective": len(unmatched_sel_pairs),
+            "unmatched_selective_pairs": unmatched_sel_pairs,
+        },
+        "cytotoxicity_default_1000_um_audit": {
+            "rule_explanation": (
+                "EPA invitrodb v4.3 (tcplCytoPt) assigns the arbitrary default placeholder "
+                "cytotox_median_um = cytotox_lower_bound_um = 1000.0 uM whenever <5% of tested burst assays "
+                "are active (cytotox_nhit / cytotox_ntested < 0.05). This covers both the 13 tested chemicals "
+                "with cytotox_nhit < 3 (109/301 selective hits) and 5 additional tested chemicals with "
+                "cytotox_nhit in {3, 4} and hit rate <5% (2,5-DCP 3/85, BPF 3/82, MEHP 3/87, PFOA 4/89, "
+                "PrPB 4/87; 99/301 selective hits), totaling 18/31 tested chemicals (208/301 selective hits) "
+                "at cytotox_lower_bound_um == 1000.0 uM. The remaining 13/31 tested chemicals carry empirical "
+                "burst cytotoxicity estimates (cytotox_nhit >= 3 and cytotox_lower_bound_um < 1000.0 uM; "
+                "93/301 selective hits)."
+            ),
+            "pfhxs_cytotox_nhit": pfhxs_obj["cytotox_nhit"] if pfhxs_obj else None,
+            "pfhxs_cytotox_ntested": pfhxs_obj["cytotox_ntested"] if pfhxs_obj else None,
+            "other_tested_cytotox_ntested_range": [min(other_ntested), max(other_ntested)] if other_ntested else [],
+            "cytotox_nhit_lt_3": {
+                "n_tested_chemicals": len(nhit_lt3_chems),
+                "n_chemicals_with_selective_hits": len({r["short_name"] for r in sel_nhit_lt3}),
+                "chemicals": nhit_lt3_chems,
+                "n_selective_hits": len(sel_nhit_lt3),
+                "pct_of_selective_hits": round(100.0 * len(sel_nhit_lt3) / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            },
+            "cytotox_nhit_3_or_4_below_5pct_default_1000_um": {
+                "n_tested_chemicals": len(nhit_3_4_def_chems),
+                "n_chemicals_with_selective_hits": len({r["short_name"] for r in sel_nhit_3_4_def}),
+                "chemicals": nhit_3_4_def_chems,
+                "n_selective_hits": len(sel_nhit_3_4_def),
+                "pct_of_selective_hits": round(100.0 * len(sel_nhit_3_4_def) / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            },
+            "cytotox_lower_bound_eq_1000_um": {
+                "n_tested_chemicals": len(lb_eq_1000_chems),
+                "n_chemicals_with_selective_hits": len({r["short_name"] for r in sel_lb_eq_1000}),
+                "chemicals": lb_eq_1000_chems,
+                "n_selective_hits": len(sel_lb_eq_1000),
+                "pct_of_selective_hits": round(100.0 * len(sel_lb_eq_1000) / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            },
+            "cytotox_lower_bound_ge_1000_um": {
+                "n_tested_chemicals": len(lb_ge_1000_chems),
+                "n_selective_hits": len(sel_lb_ge_1000),
+                "pct_of_selective_hits": round(100.0 * len(sel_lb_ge_1000) / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            },
+            "cytotox_median_eq_1000_um": {
+                "n_tested_chemicals": len(med_eq_1000_chems),
+                "n_selective_hits": len(sel_med_eq_1000),
+                "pct_of_selective_hits": round(100.0 * len(sel_med_eq_1000) / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            },
+            "empirical_cytotox_only_summary": emp_summary,
+        },
+        "species_audit": {
+            "all_tested_unique_pairs_by_organism": org_all_counts,
+            "n_tested_human": n_tested_human,
+            "n_tested_non_human": n_pairs - n_tested_human,
+            "pct_tested_human": round(100.0 * n_tested_human / n_pairs, 2) if n_pairs else 0.0,
+            "selective_unique_pairs_by_organism": org_sel_counts,
+            "n_selective_human": n_sel_human,
+            "n_selective_non_human": n_sel_z3 - n_sel_human,
+            "pct_selective_human": round(100.0 * n_sel_human / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            "non_human_selective_pairs": non_human_sel_pairs,
+            "human_only_selective_summary": _subset_selective_summary(lambda r: r["is_human"] == "True"),
+        },
+        "analytical_qc_selective_audit": {
+            "selective_unique_pairs_by_qc": qc_sel_counts,
+            "pct_selective_by_qc": {
+                k: round(100.0 * v / n_sel_z3, 2) if n_sel_z3 else 0.0 for k, v in qc_sel_counts.items()
+            },
+            "caution_selective_by_chemical": caution_by_chem,
+            "caution_selective_by_family": caution_by_fam,
+            "not_assessed_selective_by_chemical": na_qc_by_chem,
+            "analytical_qc_pass_sensitivity_summary": _subset_selective_summary(
+                lambda r: r["analytical_qc"] == "pass"
+            ),
+        },
+        "replicate_concordance_selective_audit": {
+            "n_selective_total": n_sel_z3,
+            "n_single_sample": n_sel_single,
+            "n_multi_sample": n_sel_multi,
+            "n_concordant_multi_sample": n_sel_multi - n_discordant_spid,
+            "n_discordant_spid": n_discordant_spid,
+            "pct_discordant_spid": round(100.0 * n_discordant_spid / n_sel_z3, 2) if n_sel_z3 else 0.0,
+            "n_median_hitc_ge_090": n_med_ge_090,
+            "n_median_hitc_lt_090": n_sel_z3 - n_med_ge_090,
+            "n_median_hitc_ge_050": n_med_ge_050,
+            "n_median_hitc_lt_050": n_sel_z3 - n_med_ge_050,
+            "median_hitc_ge_090_sensitivity_summary": _subset_selective_summary(
+                lambda r: bool(r["median_hitc"] and float(r["median_hitc"]) >= 0.90)
+            ),
+        },
+        "signal_direction_audit": {
+            "all_tested_unique_pairs_by_direction": dir_all_counts,
+            "selective_unique_pairs_by_direction": dir_sel_counts,
+            "selective_axis_rows_by_direction": dir_by_axis,
+            "note": (
+                "Primary EXP-2 hit counts pool gain, loss, and bidirectional receptor endpoints; "
+                "signal_direction is exported in data/curated/toxcast_v43_selective_ac50.csv for "
+                "agonist (gain) vs antagonist (loss) stratified EXP-3 CA/BER sensitivity analyses."
+            ),
+        },
+    }
 
     return {
         "invitrodb_version": "v4.3 (Aug 2025 annotations/cytotox; 19 Aug 2026 PubChem export)",
@@ -678,6 +995,7 @@ def run_toxcast_extraction(
             "canonical_subset_burst_removed": canon_raw - canon_sel,
             "analytical_qc_distribution": qc_counts,
         },
+        "selectivity_quality_audit": selectivity_quality_audit,
         "ice_v42_concordance": {
             **ice_meta,
             "overlapping_pairs_with_binary_call": n_ov,

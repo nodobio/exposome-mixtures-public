@@ -4,5 +4,5 @@ from __future__ import annotations
 
 __all__ = ["SEED", "__version__"]
 
-__version__ = "0.1.1"
+__version__ = "0.2.0"
 SEED: int = 20261208

@@ -3,14 +3,14 @@
   "upload_type": "software",
   "license": "MIT",
   "access_right": "open",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publication_date": "2026-12-09",
   "description": "Clean-room Python 3.12 reproducible pipeline evaluating real-world human co-exposure to pesticide and endocrine-disrupting chemical (EDC) mixtures across CDC NHANES cycles, mechanistic convergence in cytotoxicity-filtered US EPA ToxCast invitrodb v4.3 and human CTD gene interactions, and passive published toxicokinetic/PBPK modeling (httk v3.0.0) to quantify single-chemical versus cumulative mixture regulatory risk underestimation.",
   "creators": [
     {
-      "name": "Estrada Cendón, Jorge Luis",
-      "affiliation": "Benemérita Universidad Autónoma de Puebla (BUAP)",
-      "email": "nodobioo@gmail.com"
+      "name": "Estrada-Cendón, Jorge Luis",
+      "affiliation": "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico",
+      "orcid": "0009-0005-2096-7475"
     }
   ],
   "keywords": [

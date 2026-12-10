@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -24,20 +25,44 @@ def load_cycles_config(repo_root: Path) -> dict[str, Any]:
     return yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
 
 
-POST_LOCK_DOCUMENTED_ERRATA: dict[str, dict[str, str]] = {
-    "data/curated/regulatory_benchmarks_2026.csv": {
-        "locked_v0_1_0_sha256": "fefa77f2001f1200c7177fb047902b3840bed2658f28db4b4a64b6baca93313e",
-        "erratum_v0_1_1_sha256": "eedfcb5d7ad566d8012e8bef92ec9b4089fa9a9903f0f4f753e83132898ce3da",
-        "note": (
-            "v0.1.1 erratum: PFHxS ATSDR 2021 intermediate oral MRL corrected 10x "
-            "(2.0e-06 -> 2.0e-05 mg/kg/d); EXP-1 and EXP-2 unchanged."
-        ),
-    }
-}
+HISTORICAL_V0_1_0_LOCK_SHA256 = (
+    "db7286020e36afda5e3b5eeaa71a0de203d7267576bd0bcecebda5364a1c2587"
+)
+
+_RX_THYROID_RE = re.compile(
+    r"\b(?:LEVOTHYROXINE|LIOTHYRONINE|LIOTRIX|THYROID|METHIMAZOLE|PROPYLTHIOURACIL)\b",
+    re.IGNORECASE,
+)
+_RX_PARATHYROID_RE = re.compile(r"\bPARATHYROID\b", re.IGNORECASE)
+_RX_LIPID_RE = re.compile(
+    r"\b(?:ATORVASTATIN|SIMVASTATIN|ROSUVASTATIN|PRAVASTATIN|LOVASTATIN|FLUVASTATIN|"
+    r"PITAVASTATIN|EZETIMIBE|FENOFIBRATE|FENOFIBRIC|GEMFIBROZIL|CHOLESTYRAMINE|"
+    r"COLESEVELAM|COLESTIPOL|EVOLOCUMAB|ALIROCUMAB|NIACIN|ICOSAPENT|OMEGA-3-ACID)\b",
+    re.IGNORECASE,
+)
+_RX_ANTIDIABETIC_RE = re.compile(
+    r"\b(?:INSULIN|METFORMIN|GLIPIZIDE|GLYBURIDE|GLIMEPIRIDE|SITAGLIPTIN|LINAGLIPTIN|"
+    r"SAXAGLIPTIN|ALOGLIPTIN|PIOGLITAZONE|ROSIGLITAZONE|LIRAGLUTIDE|EXENATIDE|"
+    r"DULAGLUTIDE|SEMAGLUTIDE|ALBIGLUTIDE|EMPAGLIFLOZIN|CANAGLIFLOZIN|DAPAGLIFLOZIN|"
+    r"ERTUGLIFLOZIN|REPAGLINIDE|NATEGLINIDE|ACARBOSE|MIGLITOL|PRAMLINTIDE|"
+    r"CHLORPROPAMIDE|TOLBUTAMIDE|TOLAZAMIDE|TIRZEPATIDE)\b",
+    re.IGNORECASE,
+)
+_RX_STEROID_RE = re.compile(
+    r"\b(?:PREDNISONE|PREDNISOLONE|METHYLPREDNISOLONE|DEXAMETHASONE|HYDROCORTISONE|"
+    r"BETAMETHASONE|TRIAMCINOLONE|FLUDROCORTISONE|CORTISONE|BUDESONIDE|DEFLAZACORT)\b",
+    re.IGNORECASE,
+)
+_RX_NONSYSTEMIC_RE = re.compile(
+    r"\b(?:NASAL|INHAL\w*|OPHTHALMIC|OTIC|TOPICAL|RECTAL|CREAM|OINTMENT|LOTION|"
+    r"SPRAY|DROPS|FOAM|GEL|ENEMA)\b",
+    re.IGNORECASE,
+)
+_FASTQX_PRIORITY_COLS = frozenset({"PHAFSTHR", "PHAFSTMN"})
 
 
 def verify_preregistration_lock(repo_root: Path) -> dict[str, str]:
-    """Verify PREREGISTRATION_LOCK.sha256 exists and all locked files match digests."""
+    """Verify PREREGISTRATION_LOCK.sha256 exists and EVERY locked file matches strictly."""
     lock_path = repo_root / "preregistration" / "PREREGISTRATION_LOCK.sha256"
     if not lock_path.is_file():
         raise RuntimeError(
@@ -55,19 +80,50 @@ def verify_preregistration_lock(repo_root: Path) -> dict[str, str]:
             raise RuntimeError(f"Locked file missing: {rel_posix}")
         actual_hex = sha256_file(fp)
         if actual_hex != expected_hex.lower():
-            err = POST_LOCK_DOCUMENTED_ERRATA.get(rel_posix)
-            if not (
-                err is not None
-                and expected_hex.lower() == err["locked_v0_1_0_sha256"]
-                and actual_hex == err["erratum_v0_1_1_sha256"]
-            ):
-                raise RuntimeError(
-                    f"Locked file digest mismatch for {rel_posix}: expected {expected_hex}, got {actual_hex}"
-                )
+            raise RuntimeError(
+                f"Locked file digest mismatch for {rel_posix}: expected {expected_hex}, got {actual_hex}"
+            )
         verified[rel_posix] = actual_hex
     if not verified:
         raise RuntimeError("PREREGISTRATION_LOCK.sha256 is empty.")
     return verified
+
+
+def aggregate_rxq_rx(sub: pd.DataFrame) -> pd.DataFrame:
+    """Aggregate NHANES prescription medication file (RXQ_RX_*) safely to one row per SEQN.
+
+    Cycles G-J supply multi-row generic drug entries via ``RXDDRUG``. Cycle L (2021-2023)
+    was redesigned by NCHS as a person-level summary (``RXQ033``, ``RXQ050``) with no
+    public-use drug names; in that case class-specific ``rx_*`` columns remain ``NaN``.
+    """
+    if "RXDDRUG" not in sub.columns:
+        out = sub.drop_duplicates(subset=["SEQN"], keep="first")[["SEQN"]].copy()
+        rxq033 = pd.to_numeric(
+            sub.drop_duplicates(subset=["SEQN"], keep="first").get("RXQ033"), errors="coerce"
+        )
+        out["rx_has_drug_names"] = 0.0
+        out["rx_any_use"] = np.where(rxq033 == 1, 1.0, np.where(rxq033 == 2, 0.0, np.nan))
+        out["rx_thyroid"] = np.nan
+        out["rx_lipid"] = np.nan
+        out["rx_antidiabetic"] = np.nan
+        out["rx_systemic_steroid"] = np.nan
+        return out
+
+    tmp = pd.DataFrame({"SEQN": sub["SEQN"]})
+    drugs = sub["RXDDRUG"].fillna("").astype(str).str.strip()
+    is_thy = drugs.str.contains(_RX_THYROID_RE) & (~drugs.str.contains(_RX_PARATHYROID_RE))
+    is_lip = drugs.str.contains(_RX_LIPID_RE)
+    is_dm = drugs.str.contains(_RX_ANTIDIABETIC_RE)
+    is_ste = drugs.str.contains(_RX_STEROID_RE) & (~drugs.str.contains(_RX_NONSYSTEMIC_RE))
+    rxduse = pd.to_numeric(sub.get("RXDUSE"), errors="coerce")
+    tmp["rx_any_use"] = np.where(rxduse == 1, 1.0, np.where(rxduse == 2, 0.0, np.nan))
+    tmp["rx_thyroid"] = is_thy.astype(float)
+    tmp["rx_lipid"] = is_lip.astype(float)
+    tmp["rx_antidiabetic"] = is_dm.astype(float)
+    tmp["rx_systemic_steroid"] = is_ste.astype(float)
+    agg = tmp.groupby("SEQN", as_index=False, dropna=True).max(numeric_only=True)
+    agg["rx_has_drug_names"] = 1.0
+    return agg
 
 
 def _download_one_xpt(
@@ -199,9 +255,23 @@ def read_xpt_clean(path: Path) -> pd.DataFrame:
 
 
 def merge_cycle_xpts(raw_dir: Path, file_stems: list[str], *, keep_weights: bool = True) -> pd.DataFrame:
-    """Left-merge cycle XPT files on SEQN starting from DEMO_*, preserving unique weights."""
+    """Left-merge cycle XPT files on SEQN starting from DEMO_*, preserving unique weights.
+
+    Aggregates multi-row ``RXQ_RX_*`` prescription tables to one row per participant before
+    merging, gives ``FASTQX_*`` strict precedence for ``PHAFSTHR`` / ``PHAFSTMN`` (coalescing
+    with any prior fasting-subsample lab file via ``combine_first``), and coalesces any other
+    colliding non-weight column instead of dropping non-null entries.
+    """
     demo_stem = file_stems[0]
     base = read_xpt_clean(raw_dir / f"{demo_stem}.xpt")
+    phafsthr_audit: dict[str, Any] = {
+        "prior_source": None,
+        "prior_non_null": 0,
+        "fastqx_non_null": 0,
+        "coalesced_non_null": 0,
+        "total_rows": int(len(base)),
+    }
+    first_source: dict[str, str] = {c: demo_stem for c in base.columns}
     for stem in file_stems[1:]:
         fp = raw_dir / f"{stem}.xpt"
         if not fp.is_file():
@@ -209,11 +279,14 @@ def merge_cycle_xpts(raw_dir: Path, file_stems: list[str], *, keep_weights: bool
         sub = read_xpt_clean(fp)
         if "SEQN" not in sub.columns:
             continue
-        if sub["SEQN"].duplicated().any():
+        if stem.upper().startswith("RXQ_RX"):
+            sub = aggregate_rxq_rx(sub)
+        elif sub["SEQN"].duplicated().any():
             sub = sub.drop_duplicates(subset=["SEQN"], keep="first")
-        # Rename colliding subsample weight columns to avoid overwriting PFAS WTSB2YR
+
+        is_fastqx = stem.upper().startswith("FASTQX")
         rename_map: dict[str, str] = {}
-        drop_cols: list[str] = []
+        coalesce_cols: list[tuple[str, str, bool]] = []
         for col in sub.columns:
             if col == "SEQN":
                 continue
@@ -221,12 +294,36 @@ def merge_cycle_xpts(raw_dir: Path, file_stems: list[str], *, keep_weights: bool
                 if keep_weights and col.startswith("WT"):
                     rename_map[col] = f"{col}__{stem}"
                 else:
-                    drop_cols.append(col)
-        if drop_cols:
-            sub = sub.drop(columns=drop_cols)
+                    tmp_name = f"__dup__{col}__{stem}"
+                    rename_map[col] = tmp_name
+                    prefer_new = bool(is_fastqx and col in _FASTQX_PRIORITY_COLS)
+                    coalesce_cols.append((col, tmp_name, prefer_new))
+            else:
+                first_source[col] = stem
         if rename_map:
             sub = sub.rename(columns=rename_map)
         base = base.merge(sub, on="SEQN", how="left", validate="one_to_one")
+        for col, tmp_name, prefer_new in coalesce_cols:
+            if col == "PHAFSTHR" and is_fastqx:
+                phafsthr_audit["prior_source"] = first_source.get(col)
+                phafsthr_audit["prior_non_null"] = int(base[col].notna().sum())
+                phafsthr_audit["fastqx_non_null"] = int(base[tmp_name].notna().sum())
+            if prefer_new:
+                base[col] = base[tmp_name].combine_first(base[col])
+                first_source[col] = stem
+            else:
+                base[col] = base[col].combine_first(base[tmp_name])
+            if col == "PHAFSTHR" and is_fastqx:
+                phafsthr_audit["coalesced_non_null"] = int(base[col].notna().sum())
+            base = base.drop(columns=[tmp_name])
+
+    if phafsthr_audit["fastqx_non_null"] == 0 and "PHAFSTHR" in base.columns:
+        nn = int(base["PHAFSTHR"].notna().sum())
+        phafsthr_audit["prior_source"] = first_source.get("PHAFSTHR")
+        phafsthr_audit["prior_non_null"] = nn
+        phafsthr_audit["fastqx_non_null"] = nn
+        phafsthr_audit["coalesced_non_null"] = nn
+    base.attrs["phafsthr_merge_audit"] = phafsthr_audit
     return base
 
 
@@ -308,25 +405,55 @@ def derive_covariates_and_outcomes(df: pd.DataFrame, *, cycle_code: str) -> pd.D
     smoke[(smq020 == 1) & (smq040.isin([1, 2]))] = 2.0  # current
     out["smoking_status"] = smoke
 
-    # Alcohol status (binary heavy/any recent harmonized across ALQ changes in J/L)
+    # Alcohol status (binary any_12m + 3-level NIAAA category: 0=none, 1=light/mod, 2=heavy)
     alq = np.full(len(out), np.nan)
+    days_yr = np.full(len(out), np.nan)
     if "ALQ120Q" in out.columns:
         q = pd.to_numeric(out["ALQ120Q"], errors="coerce")
         q = q.where((q >= 0) & (q < 777))
         alq = np.where(np.isfinite(q), (q > 0).astype(float), np.nan)
+        u = pd.to_numeric(out.get("ALQ120U"), errors="coerce")
+        u_mult = np.where(u == 1, 52.0, np.where(u == 2, 12.0, np.where(u == 3, 1.0, np.nan)))
+        days_yr = np.where(q == 0, 0.0, q.to_numpy(dtype=float) * u_mult)
         if "ALQ101" in out.columns:
             a101 = pd.to_numeric(out["ALQ101"], errors="coerce")
             alq = np.where(np.isnan(alq) & (a101 == 2), 0.0, alq)
+            days_yr = np.where(np.isnan(days_yr) & (a101 == 2), 0.0, days_yr)
     elif "ALQ121" in out.columns:
         a121 = pd.to_numeric(out["ALQ121"], errors="coerce")
         a121 = a121.where(a121.isin(list(range(0, 11))))
         alq = np.where(np.isfinite(a121), (a121 > 0).astype(float), np.nan)
+        a121_days_map = {
+            0.0: 0.0,
+            1.0: 365.0,
+            2.0: 286.0,
+            3.0: 182.0,
+            4.0: 104.0,
+            5.0: 52.0,
+            6.0: 30.0,
+            7.0: 12.0,
+            8.0: 9.0,
+            9.0: 4.5,
+            10.0: 1.5,
+        }
+        days_yr = a121.map(a121_days_map).to_numpy(dtype=float)
         if "ALQ111" in out.columns:
             a111 = pd.to_numeric(out["ALQ111"], errors="coerce")
             alq = np.where(np.isnan(alq) & (a111 == 2), 0.0, alq)
+            days_yr = np.where(np.isnan(days_yr) & (a111 == 2), 0.0, days_yr)
     out["alcohol_any_12m"] = alq
+    dpd = pd.to_numeric(out.get("ALQ130"), errors="coerce")
+    dpd = dpd.where((dpd >= 1) & (dpd < 777)).to_numpy(dtype=float)
+    dpw = (days_yr * np.where(days_yr == 0.0, 0.0, dpd)) / 52.0
+    heavy_cut = np.where(out["sex_female"].to_numpy(dtype=float) == 1.0, 7.0, 14.0)
+    alq_cat = np.full(len(out), np.nan)
+    alq_cat[alq == 0.0] = 0.0
+    alq_cat[(alq == 1.0) & np.isfinite(dpw) & (dpw <= heavy_cut) & (np.nan_to_num(dpd, nan=0.0) < 5.0)] = 1.0
+    alq_cat[(alq == 1.0) & ((np.isfinite(dpw) & (dpw > heavy_cut)) | (np.isfinite(dpd) & (dpd >= 5.0)))] = 2.0
+    alq_cat[(alq == 1.0) & np.isnan(alq_cat)] = 1.0
+    out["alcohol_cat_3"] = alq_cat
 
-    # Physical activity MET-min/week (PAQ GPAQ in G/H/I/J; fallback simplified in L)
+    # Physical activity MET-min/week (GPAQ in G/H/I/J; redesigned PAQ_L in 2021-2023 [L])
     if all(c in out.columns for c in ("PAQ605", "PAQ650")):
         met = np.zeros(len(out), dtype=float)
         for flag_c, days_c, min_c, mult in (
@@ -342,8 +469,59 @@ def derive_covariates_and_outcomes(df: pd.DataFrame, *, cycle_code: str) -> pd.D
                 mn = pd.to_numeric(out[min_c], errors="coerce").where(lambda s: (s >= 0) & (s < 7777), 0.0)
                 met += np.where(fl == 1, dy * mn * mult, 0.0)
         out["log1p_met_min_wk"] = np.log1p(np.clip(met, 0.0, 50000.0))
+    elif all(c in out.columns for c in ("PAD790Q", "PAD790U", "PAD800", "PAD810Q", "PAD810U", "PAD820")):
+        freq_mult = {
+            "D": 7.0,
+            "W": 1.0,
+            "M": 12.0 / 52.0,
+            "Y": 1.0 / 52.0,
+            b"D": 7.0,
+            b"W": 1.0,
+            b"M": 12.0 / 52.0,
+            b"Y": 1.0 / 52.0,
+        }
+        met = np.zeros(len(out), dtype=float)
+        any_valid_paq = np.zeros(len(out), dtype=bool)
+        for q_c, u_c, m_c, mult in (
+            ("PAD790Q", "PAD790U", "PAD800", 4.0),
+            ("PAD810Q", "PAD810U", "PAD820", 8.0),
+        ):
+            qv = pd.to_numeric(out[q_c], errors="coerce")
+            q_ok = np.isfinite(qv) & (qv >= 0.0) & (qv < 7777.0)
+            any_valid_paq |= q_ok.to_numpy(dtype=bool)
+            q_num = np.where(q_ok, qv.to_numpy(dtype=float), 0.0)
+            uv_series = out[u_c].map(lambda x: x.strip().upper() if isinstance(x, (str, bytes)) else x)
+            u_num = uv_series.map(freq_mult).fillna(0.0).to_numpy(dtype=float)
+            mv = pd.to_numeric(out[m_c], errors="coerce")
+            m_num = np.where(np.isfinite(mv) & (mv >= 0.0) & (mv < 7777.0), mv.to_numpy(dtype=float), 0.0)
+            met += np.where(q_num > 0.0, q_num * u_num * m_num * mult, 0.0)
+        out["log1p_met_min_wk"] = np.where(any_valid_paq, np.log1p(np.clip(met, 0.0, 50000.0)), np.nan)
     else:
-        out["log1p_met_min_wk"] = 0.0
+        out["log1p_met_min_wk"] = np.nan
+
+    # Prescription medication & clinical diagnosis flags (RXQ_RX_* aggregated + DIQ/BPQ/MCQ)
+    has_rx_names = (
+        pd.to_numeric(out["rx_has_drug_names"], errors="coerce").to_numpy(dtype=float) == 1.0
+        if "rx_has_drug_names" in out.columns
+        else np.zeros(len(out), dtype=bool)
+    )
+    rx_thy = pd.to_numeric(out.get("rx_thyroid"), errors="coerce").to_numpy(dtype=float) == 1.0 if "rx_thyroid" in out.columns else np.zeros(len(out), dtype=bool)
+    rx_lip = pd.to_numeric(out.get("rx_lipid"), errors="coerce").to_numpy(dtype=float) == 1.0 if "rx_lipid" in out.columns else np.zeros(len(out), dtype=bool)
+    rx_dm = pd.to_numeric(out.get("rx_antidiabetic"), errors="coerce").to_numpy(dtype=float) == 1.0 if "rx_antidiabetic" in out.columns else np.zeros(len(out), dtype=bool)
+    rx_ste = pd.to_numeric(out.get("rx_systemic_steroid"), errors="coerce").to_numpy(dtype=float) == 1.0 if "rx_systemic_steroid" in out.columns else np.zeros(len(out), dtype=bool)
+    mcq170m = pd.to_numeric(out.get("MCQ170M"), errors="coerce").to_numpy(dtype=float) == 1.0 if "MCQ170M" in out.columns else np.zeros(len(out), dtype=bool)
+    mcq160m = pd.to_numeric(out.get("MCQ160M"), errors="coerce").to_numpy(dtype=float) == 1.0 if "MCQ160M" in out.columns else np.zeros(len(out), dtype=bool)
+    bpq100d = pd.to_numeric(out.get("BPQ100D"), errors="coerce").to_numpy(dtype=float) == 1.0 if "BPQ100D" in out.columns else np.zeros(len(out), dtype=bool)
+    bpq101d = pd.to_numeric(out.get("BPQ101D"), errors="coerce").to_numpy(dtype=float) == 1.0 if "BPQ101D" in out.columns else np.zeros(len(out), dtype=bool)
+    diq050 = pd.to_numeric(out.get("DIQ050"), errors="coerce").to_numpy(dtype=float) == 1.0 if "DIQ050" in out.columns else np.zeros(len(out), dtype=bool)
+    diq070 = pd.to_numeric(out.get("DIQ070"), errors="coerce").to_numpy(dtype=float) == 1.0 if "DIQ070" in out.columns else np.zeros(len(out), dtype=bool)
+
+    out["rx_thyroid_drug_only"] = np.where(has_rx_names, rx_thy.astype(float), np.nan)
+    out["thyroid_ever_mcq160m"] = mcq160m.astype(float)
+    out["levothyroxine_or_thyroid_rx"] = (rx_thy | mcq170m).astype(float)
+    out["statin_or_lipid_rx"] = (rx_lip | bpq100d | bpq101d).astype(float)
+    out["antidiabetic_or_insulin_rx"] = (rx_dm | diq050 | diq070).astype(float)
+    out["systemic_steroid_rx"] = np.where(has_rx_names, rx_ste.astype(float), np.nan)
 
     # Total energy intake (kcal)
     kcal = pd.to_numeric(out.get("DR1TKCAL"), errors="coerce")
@@ -387,21 +565,27 @@ def derive_covariates_and_outcomes(df: pd.DataFrame, *, cycle_code: str) -> pd.D
     tc = pd.to_numeric(out.get("LBXTC"), errors="coerce")
     hdl = pd.to_numeric(out.get("LBDHDD"), errors="coerce")
     tg = pd.to_numeric(out.get("LBXTR"), errors="coerce")
+    out["tc"] = np.where(np.isfinite(tc) & (tc > 0), tc, np.nan)
+    out["hdl"] = np.where(np.isfinite(hdl) & (hdl > 0), hdl, np.nan)
     out["non_hdl"] = np.where(np.isfinite(tc) & np.isfinite(hdl), tc - hdl, np.nan)
     out["tc_hdl_ratio"] = np.where(np.isfinite(tc) & np.isfinite(hdl) & (hdl > 0), tc / hdl, np.nan)
     out["log_tg"] = np.where(np.isfinite(tg) & (tg > 0), np.log(tg), np.nan)
 
-    # Thyroid outcomes (when present, e.g., 2011-2012 G)
+    # Thyroid outcomes (when present, e.g., 2011-2012 G; conventional units ng/dL, pg/mL, ug/dL)
     if "LBXTSH1" in out.columns:
         tsh = pd.to_numeric(out["LBXTSH1"], errors="coerce")
         ft4 = pd.to_numeric(out.get("LBXT4F"), errors="coerce")
         ft3 = pd.to_numeric(out.get("LBXT3F"), errors="coerce")
+        tt4 = pd.to_numeric(out.get("LBXTT4"), errors="coerce")
         out["log_tsh"] = np.where(np.isfinite(tsh) & (tsh > 0), np.log(tsh), np.nan)
         out["ft4"] = np.where(np.isfinite(ft4) & (ft4 > 0), ft4, np.nan)
+        out["ft3"] = np.where(np.isfinite(ft3) & (ft3 > 0), ft3, np.nan)
+        out["tt4"] = np.where(np.isfinite(tt4) & (tt4 > 0), tt4, np.nan)
         out["ft3_ft4_ratio"] = np.where(
             np.isfinite(ft3) & (ft3 > 0) & np.isfinite(ft4) & (ft4 > 0), ft3 / ft4, np.nan
         )
 
+    out.attrs.update(df.attrs)
     return out
 
 

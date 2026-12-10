@@ -3,9 +3,18 @@
 
 Aborts if:
   1. data/raw_nhanes_validation/ contains ANY non-hidden file (blinding guard).
-  2. Any required upstream discovery, EXP-2, curated, or downstream evaluation
-     script is missing.
-  3. Monotonicity check fails (preregistration_locked_utc <= discovery_frozen_utc).
+  2. Any required upstream discovery, EXP-2, curated, analytical library, or
+     downstream evaluation script is missing.
+  3. Monotonicity check fails (preregistration_locked_utc <= discovery_frozen_utc
+     or preregistration_locked_utc <= exp2_completed_utc).
+
+Mode disclosure:
+  In release ``v0.2.0_post_audit_reproducible_rebuild``, this script creates a
+  strict, self-verifying SHA-256 rebuild lock covering all analytical code,
+  YAML configs, curated inputs, frozen discovery/EXP-2 JSONs, and evaluation
+  scripts. It is NOT an external prospective registry (e.g., OSF / Zenodo
+  pre-data timestamp); the original ``v0.1.0`` lock digest is preserved verbatim
+  under ``historical_v0_1_0_lock``.
 
 Writes:
   - preregistration/preregistration_protocol_v1.json
@@ -31,9 +40,9 @@ from exposome_mixtures.io_provenance import (  # noqa: E402
     utc_now_iso,
     write_json_strict,
 )
+from exposome_mixtures.nhanes.ingest import HISTORICAL_V0_1_0_LOCK_SHA256  # noqa: E402
 
-LOCKED_INPUT_FILES = [
-    "config/nhanes_cycles.yaml",
+STATIC_LOCKED_FILES = [
     "results/exp1_discovery_2015_2016_frozen.json",
     "results/exp2_toxcast_ctd_convergence.json",
     "data/curated/toxcast_v43_selective_ac50.csv",
@@ -43,9 +52,50 @@ LOCKED_INPUT_FILES = [
     "data/curated/manifest_nhanes_ancillary_sha256.json",
     "data/curated/manifest_raw_exp2_sha256.json",
     "data/curated/manifest_raw_exp3_sha256.json",
+    "scripts/01a_fit_discovery_2015_2016.py",
     "scripts/01c_ingest_and_eval_validation_2017_2018.py",
+    "scripts/02_run_exp2_bioassays_ctd.py",
     "scripts/03_run_exp3_pbpk_ber_and_ablations.py",
 ]
+
+EXCLUDED_PRESENTATION_FILES = {
+    "src/exposome_mixtures/plotting/": (
+        "Downstream figure/table rendering modules excluded from the analytical "
+        "lock so manuscript formatting revisions cannot mutate numerical analyses "
+        "or invalidate SHA-256 verification."
+    ),
+    "src/exposome_mixtures/__init__.py": (
+        "Package release-version string and constant SEED only (SEED is hashed "
+        "directly inside preregistration_protocol_v1.json)."
+    ),
+    "data/curated/references_verified.bib": (
+        "Manuscript bibliography artifact; not read by EXP-1, EXP-2, or EXP-3 pipelines."
+    ),
+    "data/curated/references_audit.json": (
+        "Manuscript bibliography verification log; not read by analytical pipelines."
+    ),
+}
+
+
+def collect_locked_input_files(repo_root: Path = REPO_ROOT) -> list[str]:
+    """Return sorted relative POSIX paths for every analytical input and module."""
+    paths: set[str] = set(STATIC_LOCKED_FILES)
+    for cfg_path in sorted((repo_root / "config").glob("*.yaml")):
+        paths.add(cfg_path.relative_to(repo_root).as_posix())
+    pkg_root = repo_root / "src" / "exposome_mixtures"
+    io_mod = pkg_root / "io_provenance.py"
+    if io_mod.is_file():
+        paths.add(io_mod.relative_to(repo_root).as_posix())
+    for subpkg in ("bioassays", "nhanes", "pbpk"):
+        sub_dir = pkg_root / subpkg
+        if sub_dir.is_dir():
+            for py_file in sorted(sub_dir.rglob("*.py")):
+                if "__pycache__" not in py_file.parts:
+                    paths.add(py_file.relative_to(repo_root).as_posix())
+    return sorted(paths)
+
+
+LOCKED_INPUT_FILES = collect_locked_input_files(REPO_ROOT)
 
 
 def main() -> int:
@@ -57,7 +107,8 @@ def main() -> int:
             f"CRITICAL BLINDING ERROR: data/raw_nhanes_validation/ is NOT empty: {val_entries}"
         )
 
-    missing = [rel for rel in LOCKED_INPUT_FILES if not (REPO_ROOT / rel).is_file()]
+    locked_files = collect_locked_input_files(REPO_ROOT)
+    missing = [rel for rel in locked_files if not (REPO_ROOT / rel).is_file()]
     if missing:
         raise FileNotFoundError(f"Missing required files before preregistration lock: {missing}")
 
@@ -71,8 +122,10 @@ def main() -> int:
     lock_utc = utc_now_iso()
     if parse_utc_iso(lock_utc) <= parse_utc_iso(disc_utc):
         raise RuntimeError(f"UTC monotonicity failed: {lock_utc} <= {disc_utc}")
+    if exp2_utc is not None and parse_utc_iso(lock_utc) <= parse_utc_iso(exp2_utc):
+        raise RuntimeError(f"UTC monotonicity failed: {lock_utc} <= {exp2_utc}")
 
-    input_digests = {rel: sha256_file(REPO_ROOT / rel) for rel in sorted(LOCKED_INPUT_FILES)}
+    input_digests = {rel: sha256_file(REPO_ROOT / rel) for rel in locked_files}
 
     primary_hypotheses = []
     for oid, odata in disc["primary_outcomes"].items():
@@ -93,8 +146,19 @@ def main() -> int:
         )
 
     protocol = {
-        "schema_version": "1.0.0",
+        "schema_version": "2.0.0",
         "protocol_id": "exposome-mixtures-prereg-v1",
+        "release_mode": "v0.2.0_post_audit_reproducible_rebuild",
+        "external_prospective_registry": False,
+        "historical_v0_1_0_lock": {
+            "preregistration_locked_utc": "2026-12-08T21:44:12.221836Z",
+            "lock_file_sha256": HISTORICAL_V0_1_0_LOCK_SHA256,
+            "v0_1_1_erratum_note": (
+                "PFHxS ATSDR 2021 legacy MRL corrected 2.0e-6 -> 2.0e-5 mg/kg/d on 2026-12-09 "
+                "(see preregistration/CHANGELOG_AUDIT_TRAIL_v0.2.0.md)."
+            ),
+        },
+        "excluded_presentation_files": EXCLUDED_PRESENTATION_FILES,
         "seed": SEED,
         "preregistration_locked_utc": lock_utc,
         "upstream_timestamps_utc": {

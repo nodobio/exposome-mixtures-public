@@ -57,9 +57,11 @@ from exposome_mixtures.nhanes.ingest import (  # noqa: E402
     derive_covariates_and_outcomes,
     load_cycles_config,
     merge_cycle_xpts,
+    verify_preregistration_lock,
 )
 from exposome_mixtures.nhanes.mixtures import build_covariate_matrix  # noqa: E402
 from exposome_mixtures.nhanes.survey_stats import (  # noqa: E402
+    benjamini_hochberg,
     sanitize_finite,
     survey_mean_and_se,
     survey_wls,
@@ -67,8 +69,10 @@ from exposome_mixtures.nhanes.survey_stats import (  # noqa: E402
 )
 from exposome_mixtures.pbpk.models import (  # noqa: E402
     FUP_LOQ_FLOOR,
+    FUP_MIN_POSITIVE_HTTK,
     PBTKParams,
     armitage_free_fraction_invitro,
+    armitage_free_fraction_ionized_tox21,
     calibrate_pfas_reabsorption,
     compute_ca_ia_receptor_metrics,
     estimate_ce_24h_g_day,
@@ -78,6 +82,8 @@ from exposome_mixtures.pbpk.models import (  # noqa: E402
     reverse_dosimetry_urine_edi_mg_kg_d,
     simulate_pbtk_ode,
 )
+
+PHENOL_FIRST_PASS_IDS = frozenset({"BPA", "BPS", "MPB", "PPB", "TCS"})
 
 # Map primary EXP-3 benchmark chemical IDs (excluding composite PFAS_SUM4 & duplicate pyrethroid)
 SINGLE_CHEM_BENCH_IDS = [
@@ -163,6 +169,15 @@ def _load_toxcast_table(path: Path) -> pd.DataFrame:
     raw_c = _pick("is_active_raw", "active_raw", "hitcall_active", "is_active")
     z_c = _pick("z_score", "cytotox_z_score", "zscore")
     eff_c = _pick("ice_v42_top_of_curve", "efficacy_norm", "normalized_efficacy", "top_over_cutoff", "modl_tp", "top")
+    hum_c = _pick("is_human")
+    org_c = _pick("organism")
+    qc_c = _pick("analytical_qc")
+    sel_qc_c = _pick("is_selective_z3_qc")
+    med_hitc_c = _pick("median_hitc")
+    dir_c = _pick("signal_direction")
+    cyto_n_c = _pick("cytotox_nhit")
+    cyto_lb_c = _pick("cytotox_lower_bound_um")
+    emp_cyto_c = _pick("is_empirical_cytotox")
 
     if dtx_c is None:
         raise KeyError(f"Could not locate DTXSID column in {path.name}; cols={list(df.columns)}")
@@ -218,6 +233,37 @@ def _load_toxcast_table(path: Path) -> pd.DataFrame:
     else:
         out["efficacy"] = 1.0
 
+    if org_c is not None:
+        out["organism"] = df[org_c].fillna("").astype(str).str.strip().str.lower()
+    else:
+        out["organism"] = ""
+
+    if hum_c is not None:
+        out["is_human"] = df[hum_c].astype(str).str.lower().isin({"true", "1", "1.0", "yes"})
+    elif org_c is not None:
+        out["is_human"] = out["organism"].str.contains("human", na=False)
+    else:
+        out["is_human"] = True
+
+    if qc_c is not None:
+        out["analytical_qc"] = df[qc_c].fillna("").astype(str).str.strip().str.lower()
+    else:
+        out["analytical_qc"] = ""
+
+    if sel_qc_c is not None:
+        out["is_selective_z3_qc"] = df[sel_qc_c].astype(str).str.lower().isin({"true", "1", "1.0", "yes"})
+    else:
+        out["is_selective_z3_qc"] = out["is_selective_z3"] & out["analytical_qc"].isin({"pass", "a", "b"})
+
+    out["median_hitc"] = pd.to_numeric(df[med_hitc_c], errors="coerce") if med_hitc_c is not None else np.nan
+    out["signal_direction"] = df[dir_c].fillna("").astype(str).str.strip().str.lower() if dir_c is not None else ""
+    out["cytotox_nhit"] = pd.to_numeric(df[cyto_n_c], errors="coerce") if cyto_n_c is not None else np.nan
+    out["cytotox_lower_bound_um"] = pd.to_numeric(df[cyto_lb_c], errors="coerce") if cyto_lb_c is not None else np.nan
+    if emp_cyto_c is not None:
+        out["is_empirical_cytotox"] = df[emp_cyto_c].astype(str).str.lower().isin({"true", "1", "1.0", "yes"})
+    else:
+        out["is_empirical_cytotox"] = (out["cytotox_nhit"] >= 3.0) & (out["cytotox_lower_bound_um"] < 1000.0)
+
     # Filter to valid positive AC50
     out = out[np.isfinite(out["ac50_uM"]) & (out["ac50_uM"] > 0) & (out["axis"].isin(RECEPTOR_AXES))].copy()
     return out
@@ -227,18 +273,33 @@ def _aggregate_potency(
     tc_df: pd.DataFrame,
     *,
     selective_only: bool,
+    selective_col: str = "is_selective_z3",
+    metadata_out: dict[tuple[str, str], dict[str, float | int]] | None = None,
 ) -> dict[tuple[str, str], tuple[float, float]]:
-    """Return conservative (minimum/p10 median) AC50_uM and efficacy per (dtxsid, axis)."""
-    sub = tc_df[tc_df["is_selective_z3"]] if selective_only else tc_df[tc_df["is_active_raw"]]
+    """Return strictly monotone minimum AC50_uM and median efficacy per (dtxsid, axis).
+
+    Using ``min(AC50_uM)`` guarantees that narrowing active assays to selective hits
+    (subsetting ``is_active_raw`` to ``is_selective_z3``) can never lower the representative
+    AC50 or invert the cytotoxicity-burst (A3) BER ablation. Descriptive 25th-percentile
+    AC50 values are optionally recorded in ``metadata_out``.
+    """
+    sub = tc_df[tc_df[selective_col]] if selective_only else tc_df[tc_df["is_active_raw"] | tc_df[selective_col]]
     pot: dict[tuple[str, str], tuple[float, float]] = {}
     if sub.empty:
         return pot
     for (dtx, ax), grp in sub.groupby(["dtxsid", "axis"]):
         vals = np.sort(grp["ac50_uM"].to_numpy(dtype=float))
-        # Geometric median/lower potency across concordant assays (25th percentile if >=3)
-        ac50_rep = float(np.percentile(vals, 25)) if len(vals) >= 3 else float(np.min(vals))
+        ac50_min = float(np.min(vals))
+        ac50_p25 = float(np.percentile(vals, 25)) if len(vals) >= 3 else ac50_min
         eff_rep = float(np.median(grp["efficacy"].to_numpy(dtype=float)))
-        pot[(str(dtx), str(ax))] = (max(ac50_rep, 1e-6), float(np.clip(eff_rep, 0.1, 1.0)))
+        key = (str(dtx), str(ax))
+        pot[key] = (max(ac50_min, 1e-6), float(np.clip(eff_rep, 0.1, 1.0)))
+        if metadata_out is not None:
+            metadata_out[key] = {
+                "ac50_min_uM": max(ac50_min, 1e-6),
+                "ac50_p25_uM": max(ac50_p25, 1e-6),
+                "n_assays": int(len(vals)),
+            }
     return pot
 
 
@@ -270,7 +331,9 @@ def _run_global_sensitivity(
     httk_map: dict[str, dict[str, Any]],
     bench_map: dict[str, dict[str, Any]],
     pfoa_ac50_um: float,
+    pfhxs_ac50_um: float,
     bpa_ac50_um: float,
+    bp3_ac50_um: float,
     mehp_ac50_um: float,
     cpf_ac50_um: float,
     *,
@@ -278,97 +341,128 @@ def _run_global_sensitivity(
     prcc_n: int = 2000,
     seed: int = SEED,
 ) -> dict[str, Any]:
-    """Run Sobol (SALib, N=2048) and LHS-PRCC (2000) on log10(HI_reg) and log10(HI_internal,CA)."""
-    param_names = [
-        "f_up_pfoa",
-        "t_half_pfoa_yr",
-        "vd_pfoa_mL_kg",
-        "f_up_bpa",
-        "clint_bpa",
-        "fue_bpa",
-        "fue_dehp",
-        "ce_24h_g_day",
-        "ac50_mult",
-        "armitage_f_free_mult",
-        "endo_ratio",
-    ]
-    # Realistic physiological / experimental uncertainty bounds (all positive)
+    """Run Sobol (SALib, N=2048) and LHS-PRCC (2000) on log10(HI_reg) and log10(HI_internal,CA).
+
+    Multiplicative potency, free-fraction, intrinsic-clearance, and dermal/systemic BP3
+    excretion parameters are sampled on log10-uniform scales so orders-of-magnitude bounds
+    receive balanced probability mass. MEHP clearance matches the cohort ``3compartmentss``
+    model identically (``CL_mehp = GFR * f_up_mehp`` with ``Human.Clint = 0.0``).
+    """
     pfoa_fup = max(float(httk_map.get("PFOA", {}).get("Human.Funbound.plasma") or 0.00224), 1e-4)
+    pfhxs_fup = max(float(httk_map.get("PFHxS", {}).get("Human.Funbound.plasma") or 0.0013), 1e-4)
     bpa_fup = max(float(httk_map.get("BPA", {}).get("Human.Funbound.plasma") or 0.0385), 1e-3)
     bpa_clint = max(float(httk_map.get("BPA", {}).get("Human.Clint") or 19.9), 1.0)
-    bounds = [
-        [pfoa_fup * 0.3, min(pfoa_fup * 3.0, 0.05)],
-        [1.7, 3.8],
-        [120.0, 240.0],
-        [bpa_fup * 0.4, min(bpa_fup * 2.5, 0.25)],
-        [bpa_clint * 0.35, bpa_clint * 2.5],
-        [0.75, 1.00],
-        [0.35, 0.78],
-        [0.85, 1.95],
-        [0.25, 4.0],
-        [0.20, 1.0],
-        [0.0, 2.0],
+    bp3_fup = max(float(httk_map.get("BP3", {}).get("Human.Funbound.plasma") or 0.00952), 1e-4)
+    bp3_clint = max(float(httk_map.get("BP3", {}).get("Human.Clint") or 15.7), 1.0)
+
+    param_specs: list[tuple[str, list[float], str]] = [
+        ("f_up_pfoa", [pfoa_fup * 0.3, min(pfoa_fup * 3.0, 0.05)], "log10_uniform"),
+        ("t_half_pfoa_yr", [1.7, 3.8], "uniform"),
+        ("vd_pfoa_mL_kg", [120.0, 240.0], "uniform"),
+        ("f_up_pfhxs", [pfhxs_fup * 0.3, min(pfhxs_fup * 3.0, 0.05)], "log10_uniform"),
+        ("t_half_pfhxs_yr", [3.5, 8.5], "uniform"),
+        ("f_up_bpa", [bpa_fup * 0.4, min(bpa_fup * 2.5, 0.25)], "log10_uniform"),
+        ("clint_bpa", [bpa_clint * 0.35, bpa_clint * 2.5], "log10_uniform"),
+        ("fue_bpa", [0.75, 1.00], "uniform"),
+        ("fue_bp3_sys", [0.01, 0.30], "log10_uniform"),
+        ("clint_bp3", [bp3_clint * 0.35, bp3_clint * 2.5], "log10_uniform"),
+        ("fue_dehp", [0.35, 0.78], "uniform"),
+        ("ce_24h_g_day", [0.85, 1.95], "uniform"),
+        ("ac50_mult", [0.25, 4.0], "log10_uniform"),
+        ("armitage_f_free_mult", [0.20, 1.0], "log10_uniform"),
+        ("endo_ratio", [0.0, 2.0], "uniform"),
     ]
+    param_names = [s[0] for s in param_specs]
+    phys_bounds = [s[1] for s in param_specs]
+    scales = [s[2] for s in param_specs]
+    is_log = np.array([sc == "log10_uniform" for sc in scales], dtype=bool)
+    sample_bounds = [
+        [float(np.log10(b[0])), float(np.log10(b[1]))] if lg else [float(b[0]), float(b[1])]
+        for b, lg in zip(phys_bounds, is_log)
+    ]
+
     c_pfoa = max(median_obs.get("sum_PFOA", 1.5), 0.05)
+    c_pfhxs = max(median_obs.get("PFHxS", 1.1), 0.05)
     c_bpa = max(median_obs.get("BPA", 1.0), 0.05)
+    c_bp3 = max(median_obs.get("BP3", 10.0), 0.1)
     c_dehp_nmol = max(median_obs.get("sum_DEHP", 80.0), 1.0)
     c_tcpy = max(median_obs.get("TCPy", 0.9), 0.05)
     ucr = max(median_obs.get("ucr_mg_dl", 100.0), 20.0)
     bw = max(median_obs.get("weight_kg", 78.0), 40.0)
+    vd_pfhxs = float(httk_map.get("PFHxS", {}).get("pfas_vd_L_kg") or 0.205) * 1000.0
 
     rfd_pfoa = float(bench_map["PFOA"]["hbgv_current_mg_kg_d"])
+    rfd_pfhxs = float(bench_map["PFHxS"]["hbgv_current_mg_kg_d"])
     rfd_bpa = float(bench_map["BPA"]["hbgv_current_mg_kg_d"])
+    rfd_bp3_alt = bench_map["BP3"].get("hbgv_systemic_alt_mg_kg_d")
+    rfd_bp3 = float(rfd_bp3_alt) if pd.notna(rfd_bp3_alt) else float(bench_map["BP3"]["hbgv_current_mg_kg_d"])
     rfd_dehp = float(bench_map["DEHP"]["hbgv_current_mg_kg_d"])
     rfd_cpf = float(bench_map["Chlorpyrifos"]["hbgv_current_mg_kg_d"])
-    mehp_fup = max(float(httk_map.get("MEHP", {}).get("Human.Funbound.plasma") or 0.352), 0.01)
-    cpf_fup = max(float(httk_map.get("Chlorpyrifos", {}).get("Human.Funbound.plasma") or 0.0079), 1e-4)
+    mehp_fup = max(float(httk_map.get("MEHP", {}).get("Human.Funbound.plasma") or 0.352), FUP_MIN_POSITIVE_HTTK)
+    cpf_fup = max(float(httk_map.get("Chlorpyrifos", {}).get("Human.Funbound.plasma") or 0.0079), FUP_MIN_POSITIVE_HTTK)
     cpf_clint = max(float(httk_map.get("Chlorpyrifos", {}).get("Human.Clint") or 2.6), 0.1)
 
-    def _eval_batch(mat: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        fp, th, vd, fb, cb, fue_b, fue_d, ce, ac_m, arm_m, endo = mat.T
+    def _to_physical(mat_raw: np.ndarray) -> np.ndarray:
+        out_m = mat_raw.copy()
+        out_m[:, is_log] = 10.0 ** out_m[:, is_log]
+        return out_m
+
+    def _eval_batch(mat_raw: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        mat = _to_physical(mat_raw)
+        fp, th, vd, fhx, thhx, fb, cb, fue_b, fue_bp3, cbp3, fue_d, ce, ac_m, arm_m, endo = mat.T
         edi_pfoa = c_pfoa * (vd * np.log(2.0) / (th * 365.25)) * 1e-6 / 0.95
+        edi_pfhxs = c_pfhxs * (vd_pfhxs * np.log(2.0) / (thhx * 365.25)) * 1e-6 / 0.95
         edi_bpa = ((c_bpa / (ucr * 0.01)) * ce / (fue_b * bw)) * 1e-3
+        edi_bp3 = ((c_bp3 / (ucr * 0.01)) * ce / (fue_bp3 * bw)) * 1e-3
         edi_dehp = ((c_dehp_nmol / (ucr * 0.01)) * ce * 390.56 * 1e-6 / fue_d) / bw
         edi_cpf = ((c_tcpy / (ucr * 0.01)) * ce / (0.70 * bw)) * (350.59 / 198.43) * 1e-3
 
-        hi_reg = edi_pfoa / rfd_pfoa + edi_bpa / rfd_bpa + edi_dehp / rfd_dehp + edi_cpf / rfd_cpf
+        hi_reg = (
+            edi_pfoa / rfd_pfoa
+            + edi_pfhxs / rfd_pfhxs
+            + edi_bpa / rfd_bpa
+            + edi_bp3 / rfd_bp3
+            + edi_dehp / rfd_dehp
+            + edi_cpf / rfd_cpf
+        )
 
-        # Unbound internal plasma concentrations (uM)
-        cf_pfoa = (fp * c_pfoa / 414.07)  # ng/mL / (g/mol) = uM! Wait: (ng/mL)=(ug/L) -> ug/L / (g/mol) = nmol/L = 1e-3 uM!
-        cf_pfoa *= 1e-3
-        # Vectorized httk 3compartmentss for BPA
+        # Unbound internal plasma concentrations (uM); serum ng/mL / (g/mol) * 1e-3 = uM
+        cf_pfoa = (fp * c_pfoa / 414.07) * 1e-3
+        cf_pfhxs = (fhx * c_pfhxs / 400.11) * 1e-3
+
         scale = bw / 70.0
         ql = 54.0 * (scale ** 0.75)
         gfr = 7.2 * (scale ** 0.75)
         liv_g = 0.0245 * bw * 1000.0
-        clint_b = cb * 1e-6 * 60.0 * 110.0 * liv_g
-        clh_b = (ql * fb * clint_b) / (ql + fb * clint_b)
-        fh_b = ql / (ql + fb * clint_b)
-        css_b_mg_l = ((edi_bpa * bw / 24.0) * fh_b) / np.maximum(clh_b + gfr * fb, 1e-12)
-        cf_bpa = fb * (css_b_mg_l / 228.29) * 1000.0
 
-        # Active metabolite MEHP proxy (~30% molar conversion from DEHP)
-        cl_mehp = gfr * mehp_fup + 5.0
-        css_m_mg_l = ((edi_dehp * 0.30 * (278.34 / 390.56) * bw / 24.0)) / cl_mehp
+        def _css_free_um(edi_v: np.ndarray, mw_v: float, fup_v: np.ndarray | float, clint_v: np.ndarray | float) -> np.ndarray:
+            clint_lh = clint_v * 1e-6 * 60.0 * 110.0 * liv_g
+            clh = (ql * fup_v * clint_lh) / (ql + fup_v * clint_lh)
+            fh = ql / (ql + fup_v * clint_lh)
+            css_mg_l = ((edi_v * bw / 24.0) * fh) / np.maximum(clh + gfr * fup_v, 1e-12)
+            return fup_v * (css_mg_l / mw_v) * 1000.0
+
+        cf_bpa = _css_free_um(edi_bpa, 228.29, fb, cb)
+        cf_bp3 = _css_free_um(edi_bp3, 228.24, bp3_fup, cbp3)
+        # Active metabolite MEHP proxy (30% molar conversion from DEHP; Clint = 0 -> CL = GFR * f_up)
+        edi_mehp = edi_dehp * 0.30 * (278.34 / 390.56)
+        cl_mehp = np.maximum(gfr * mehp_fup, 1e-12)
+        css_m_mg_l = (edi_mehp * bw / 24.0) / cl_mehp
         cf_mehp = mehp_fup * (css_m_mg_l / 278.34) * 1000.0
-
-        # Chlorpyrifos
-        clint_c = cpf_clint * 1e-6 * 60.0 * 110.0 * liv_g
-        clh_c = (ql * cpf_fup * clint_c) / (ql + cpf_fup * clint_c)
-        fh_c = ql / (ql + cpf_fup * clint_c)
-        css_c_mg_l = ((edi_cpf * bw / 24.0) * fh_c) / np.maximum(clh_c + gfr * cpf_fup, 1e-12)
-        cf_cpf = cpf_fup * (css_c_mg_l / 350.59) * 1000.0
+        cf_cpf = _css_free_um(edi_cpf, 350.59, cpf_fup, cpf_clint)
 
         hi_int = (
             cf_pfoa / (pfoa_ac50_um * ac_m * arm_m)
+            + cf_pfhxs / (pfhxs_ac50_um * ac_m * arm_m)
             + cf_bpa / (bpa_ac50_um * ac_m * arm_m)
+            + cf_bp3 / (bp3_ac50_um * ac_m * arm_m)
             + cf_mehp / (mehp_ac50_um * ac_m * arm_m)
             + cf_cpf / (cpf_ac50_um * ac_m * arm_m)
         )
         theta = hi_int / (1.0 + endo + hi_int)
         return np.log10(np.maximum(hi_reg, 1e-15)), np.log10(np.maximum(hi_int, 1e-15)), np.log10(np.maximum(theta, 1e-15))
 
-    problem = {"num_vars": len(param_names), "names": param_names, "bounds": bounds}
+    problem = {"num_vars": len(param_names), "names": param_names, "bounds": sample_bounds}
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         x_sob = salib_sample.sample(problem, sobol_n, calc_second_order=False, seed=seed)
@@ -386,24 +480,33 @@ def _run_global_sensitivity(
             for i, nm in enumerate(param_names)
         }
 
-    # LHS-PRCC (2,000 draws)
+    # LHS-PRCC (2,000 draws; monotonic transform preserves rank correlations)
     sampler = qmc.LatinHypercube(d=len(param_names), seed=seed)
     u_lhs = sampler.random(n=prcc_n)
-    lo = np.array([b[0] for b in bounds])
-    hi = np.array([b[1] for b in bounds])
-    x_lhs = qmc.scale(u_lhs, lo, hi)
-    yr_l, yi_l, yt_l = _eval_batch(x_lhs)
+    lo = np.array([b[0] for b in sample_bounds])
+    hi = np.array([b[1] for b in sample_bounds])
+    x_lhs_raw = qmc.scale(u_lhs, lo, hi)
+    yr_l, yi_l, yt_l = _eval_batch(x_lhs_raw)
+    x_lhs_phys = _to_physical(x_lhs_raw)
     prcc_out = {
-        "log10_HI_reg": _compute_partial_rank_corr(x_lhs, yr_l, param_names),
-        "log10_HI_internal_CA": _compute_partial_rank_corr(x_lhs, yi_l, param_names),
-        "log10_theta_occ": _compute_partial_rank_corr(x_lhs, yt_l, param_names),
+        "log10_HI_reg": _compute_partial_rank_corr(x_lhs_phys, yr_l, param_names),
+        "log10_HI_internal_CA": _compute_partial_rank_corr(x_lhs_phys, yi_l, param_names),
+        "log10_theta_occ": _compute_partial_rank_corr(x_lhs_phys, yt_l, param_names),
     }
 
     return {
         "sobol_base_N": int(sobol_n),
         "sobol_total_evaluations": int(len(x_sob)),
         "lhs_prcc_N": int(prcc_n),
-        "parameter_bounds": {nm: bounds[i] for i, nm in enumerate(param_names)},
+        "fup_cancellation_note": (
+            "In the well-stirred oral httk 3compartmentss model with R_bp = 1.0, f_up cancels "
+            "algebraically out of unbound steady-state concentration Css_free = (Dose/24) / (CL_int + GFR). "
+            "Consequently, f_up_bpa has theoretical Sobol S1 = ST = 0 for log10_HI_internal_CA, whereas "
+            "directly biomonitored serum PFAS (f_up_pfoa, f_up_pfhxs) enter linearly via C_free = f_up * C_serum."
+        ),
+        "mehp_clearance_note": "Aligned 1:1 with cohort TK: CL_mehp = GFR * f_up_mehp (Human.Clint = 0.0; no additive offset).",
+        "parameter_bounds": {nm: phys_bounds[i] for i, nm in enumerate(param_names)},
+        "parameter_scale": {nm: scales[i] for i, nm in enumerate(param_names)},
         "sobol": sobol_out,
         "lhs_prcc": prcc_out,
     }
@@ -419,8 +522,9 @@ def _evaluate_cohort_exp3(
     httk_map: dict[str, dict[str, Any]],
     pot_selective: dict[tuple[str, str], tuple[float, float]],
     pot_raw: dict[tuple[str, str], tuple[float, float]],
+    tc_df: pd.DataFrame | None = None,
 ) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
-    """Compute per-individual EDI, HQ, HI_reg, mHI, MCR, C_free, BER, CA, IA, and 4 ablations."""
+    """Compute per-individual EDI, HQ, HI_reg, mHI, MCR, C_free, BER, CA, IA, and ablations."""
     n = len(df)
     age = df["age"].to_numpy(dtype=float)
     sex = df["sex_female"].to_numpy(dtype=float)
@@ -431,12 +535,23 @@ def _evaluate_cohort_exp3(
     ce24 = estimate_ce_24h_g_day(age, sex, bw, ht)
 
     edi_by_chem: dict[str, np.ndarray] = {}
+    edi_sys_by_chem: dict[str, np.ndarray] = {}
     hq_cur: dict[str, np.ndarray] = {}
     hq_leg: dict[str, np.ndarray] = {}
+    hq_cur_sys: dict[str, np.ndarray] = {}
+    hq_leg_sys: dict[str, np.ndarray] = {}
     c_tot_um: dict[str, np.ndarray] = {}
     c_free_um: dict[str, np.ndarray] = {}
+    c_tot_bp3_001: dict[str, np.ndarray] = {}
+    c_free_bp3_001: dict[str, np.ndarray] = {}
+    c_tot_unfloored: dict[str, np.ndarray] = {}
+    c_free_unfloored: dict[str, np.ndarray] = {}
+    c_tot_fgut002: dict[str, np.ndarray] = {}
+    c_free_fgut002: dict[str, np.ndarray] = {}
     fup_used: dict[str, float] = {}
+    fup_unfloored: dict[str, float] = {}
     logp_used: dict[str, float] = {}
+    pka_donor_used: dict[str, Any] = {}
     dtx_by_chem: dict[str, str] = {}
 
     for cid in SINGLE_CHEM_BENCH_IDS:
@@ -450,6 +565,7 @@ def _evaluate_cohort_exp3(
         mw_m = float(bm["mw_biomarker"])
         lp = float(hk["logP"]) if pd.notna(hk.get("logP")) else 3.0
         logp_used[cid] = lp
+        pka_donor_used[cid] = hk.get("pKa_Donor") if pd.notna(hk.get("pKa_Donor")) else None
 
         if col not in df.columns:
             continue
@@ -463,7 +579,6 @@ def _evaluate_cohort_exp3(
             vd_ml_kg = float(vd_l) * 1000.0 if pd.notna(vd_l) else float(bm["pfas_vd_mL_kg"])
             if pd.notna(hl_m) and pd.notna(hl_f):
                 t_half_yr_arr = np.where(sex == 1.0, float(hl_f), float(hl_m)) / (365.25 * 24.0)
-                t_half_eff = float(np.median(t_half_yr_arr[domain])) if np.any(domain) else float(bm["pfas_t_half_yr"])
                 edi = np.where(
                     np.isfinite(raw) & (raw > 0),
                     raw * (vd_ml_kg * np.log(2.0) / (t_half_yr_arr * 365.25)) * 1e-6 / 0.95,
@@ -472,31 +587,90 @@ def _evaluate_cohort_exp3(
             else:
                 t_half_eff = float(bm["pfas_t_half_yr"])
                 edi = reverse_dosimetry_pfas_serum_edi_mg_kg_d(raw, t_half_eff, vd_ml_kg)
-            fup = float(hk["Human.Funbound.plasma"]) if pd.notna(hk.get("Human.Funbound.plasma")) and float(hk["Human.Funbound.plasma"]) > 0 else 0.002
+            edi_sys = edi
+            fup_raw_val = float(hk["Human.Funbound.plasma"]) if pd.notna(hk.get("Human.Funbound.plasma")) and float(hk["Human.Funbound.plasma"]) > 0 else 0.002
+            fup = max(fup_raw_val, FUP_MIN_POSITIVE_HTTK)
             # Serum ng/mL == ug/L; dividing by MW (g/mol) gives nmol/L -> * 1e-3 = uM
             ct = np.where(np.isfinite(raw) & (raw > 0), (raw / mw_p) * 1e-3, np.nan)
             cf = ct * fup
+            ct_bp3, cf_bp3 = ct, cf
+            ct_unf, cf_unf = ct, ct * fup_raw_val
+            ct_fg, cf_fg = ct, cf
+            fup_unf = fup_raw_val
         else:
             fue = float(bm["fue_mean"])
+            fue_sys_raw = bm.get("fue_systemic_mean")
+            fue_sys = float(fue_sys_raw) if pd.notna(fue_sys_raw) and float(fue_sys_raw) > 0 else fue
             if col == "sum_DEHP":
                 edi = reverse_dosimetry_dehp_molar_edi_mg_kg_d(raw, ucr, ce24, bw, fue_sum4=fue, mw_dehp=mw_p)
+                edi_sys = reverse_dosimetry_dehp_molar_edi_mg_kg_d(raw, ucr, ce24, bw, fue_sum4=fue_sys, mw_dehp=mw_p)
             else:
                 edi = reverse_dosimetry_urine_edi_mg_kg_d(raw, ucr, ce24, bw, mw_p, mw_m, fue)
+                edi_sys = reverse_dosimetry_urine_edi_mg_kg_d(raw, ucr, ce24, bw, mw_p, mw_m, fue_sys)
             fup_raw = hk.get("Human.Funbound.plasma")
             clint_raw = hk.get("Human.Clint")
             fup_val = float(fup_raw) if pd.notna(fup_raw) else FUP_LOQ_FLOOR
             clint_val = float(clint_raw) if pd.notna(clint_raw) else 10.0
-            tk = httk_3compartmentss_css(edi, mw_p, fup_val, clint_val, bw_kg=bw, egfr_ml_min=egfr, apply_fup_floor=True)
-            ct = tk["css_total_uM"]
-            cf = tk["css_free_uM"]
+            tk = httk_3compartmentss_css(
+                edi_sys, mw_p, fup_val, clint_val,
+                bw_kg=bw, egfr_ml_min=egfr, height_cm=ht, deindex_egfr_bsa=True,
+                apply_fup_floor=True, min_positive_fup=FUP_MIN_POSITIVE_HTTK,
+            )
+            ct, cf = tk["css_total_uM"], tk["css_free_uM"]
             fup = float(tk["f_up_eff"][0])
 
+            if cid == "BP3":
+                tk_b = httk_3compartmentss_css(
+                    edi, mw_p, fup_val, clint_val,
+                    bw_kg=bw, egfr_ml_min=egfr, height_cm=ht, deindex_egfr_bsa=True,
+                    apply_fup_floor=True, min_positive_fup=FUP_MIN_POSITIVE_HTTK,
+                )
+                ct_bp3, cf_bp3 = tk_b["css_total_uM"], tk_b["css_free_uM"]
+            else:
+                ct_bp3, cf_bp3 = ct, cf
+
+            tk_u = httk_3compartmentss_css(
+                edi_sys, mw_p, fup_val, clint_val,
+                bw_kg=bw, egfr_ml_min=egfr, height_cm=ht, deindex_egfr_bsa=True,
+                apply_fup_floor=True, min_positive_fup=None,
+            )
+            ct_unf, cf_unf = tk_u["css_total_uM"], tk_u["css_free_uM"]
+            fup_unf = float(tk_u["f_up_eff"][0])
+
+            if cid in PHENOL_FIRST_PASS_IDS:
+                tk_f = httk_3compartmentss_css(
+                    edi_sys, mw_p, fup_val, clint_val,
+                    bw_kg=bw, egfr_ml_min=egfr, height_cm=ht, deindex_egfr_bsa=True,
+                    f_gut=0.02, apply_fup_floor=True, min_positive_fup=FUP_MIN_POSITIVE_HTTK,
+                )
+                ct_fg, cf_fg = tk_f["css_total_uM"], tk_f["css_free_uM"]
+            else:
+                ct_fg, cf_fg = ct, cf
+
         edi_by_chem[cid] = edi
+        edi_sys_by_chem[cid] = edi_sys
         hq_cur[cid] = edi / float(bm["hbgv_current_mg_kg_d"])
         hq_leg[cid] = edi / float(bm["hbgv_legacy_mg_kg_d"])
+        if cid == "BP3":
+            h_bp3_sys = float(bm["hbgv_systemic_alt_mg_kg_d"])
+            hq_cur_sys[cid] = edi_sys / h_bp3_sys
+            hq_leg_sys[cid] = edi_sys / h_bp3_sys
+        elif cid == "Chlorpyrifos":
+            hq_cur_sys[cid] = (0.50 * edi_sys) / float(bm["hbgv_current_mg_kg_d"])
+            hq_leg_sys[cid] = (0.50 * edi_sys) / float(bm["hbgv_legacy_mg_kg_d"])
+        else:
+            hq_cur_sys[cid] = hq_cur[cid]
+            hq_leg_sys[cid] = hq_leg[cid]
         c_tot_um[cid] = ct
         c_free_um[cid] = cf
+        c_tot_bp3_001[cid] = ct_bp3
+        c_free_bp3_001[cid] = cf_bp3
+        c_tot_unfloored[cid] = ct_unf
+        c_free_unfloored[cid] = cf_unf
+        c_tot_fgut002[cid] = ct_fg
+        c_free_fgut002[cid] = cf_fg
         fup_used[cid] = fup
+        fup_unfloored[cid] = fup_unf
 
     # Add optional active metabolite MEHP internal plasma proxy (for ToxCast MEHP bioactivity)
     if "DEHP" in edi_by_chem and "MEHP" in httk_map:
@@ -504,12 +678,21 @@ def _evaluate_cohort_exp3(
         edi_mehp = edi_by_chem["DEHP"] * 0.30 * (278.34 / 390.56)
         tk_m = httk_3compartmentss_css(
             edi_mehp, 278.34, float(hk_m["Human.Funbound.plasma"] or 0.352), float(hk_m["Human.Clint"] or 0.0),
-            bw_kg=bw, egfr_ml_min=egfr,
+            bw_kg=bw, egfr_ml_min=egfr, height_cm=ht, deindex_egfr_bsa=True,
+            apply_fup_floor=True, min_positive_fup=FUP_MIN_POSITIVE_HTTK,
         )
-        c_tot_um["MEHP"] = tk_m["css_total_uM"]
-        c_free_um["MEHP"] = tk_m["css_free_uM"]
+        for d_tot, d_free in (
+            (c_tot_um, c_free_um),
+            (c_tot_bp3_001, c_free_bp3_001),
+            (c_tot_unfloored, c_free_unfloored),
+            (c_tot_fgut002, c_free_fgut002),
+        ):
+            d_tot["MEHP"] = tk_m["css_total_uM"]
+            d_free["MEHP"] = tk_m["css_free_uM"]
         fup_used["MEHP"] = float(tk_m["f_up_eff"][0])
+        fup_unfloored["MEHP"] = float(tk_m["f_up_eff"][0])
         logp_used["MEHP"] = float(hk_m["logP"] or 4.25)
+        pka_donor_used["MEHP"] = hk_m.get("pKa_Donor") if pd.notna(hk_m.get("pKa_Donor")) else None
         dtx_by_chem["MEHP"] = "DTXSID2025680"
 
     # Optional permethrin comparator for 3-PBA + glyphosate extension
@@ -537,14 +720,21 @@ def _evaluate_cohort_exp3(
             pfas4_ok &= np.isfinite(edi_by_chem[c])
     hq_pfas4_efsa = np.where(pfas4_ok, pfas4_edi / float(bench_map["PFAS_SUM4"]["hbgv_current_mg_kg_d"]), np.nan)
 
-    # EFSA 2019 Phthalates group TDI (50 ug/kg/d DEHP eq; RPF: DEHP=1, DBP=5, BBzP=0.1, DiNP=0.3)
+    # EFSA 2019 Phthalates group TDI (50 ug/kg/d DEHP eq; RPF: DEHP=1, DBP=5, BBzP=0.1, DiNP=0.3; strict complete-case)
+    phth4_keys = ("DEHP", "DBP", "BBzP", "DiNP")
+    phth4_ok = domain.copy()
+    for c in phth4_keys:
+        if c in edi_by_chem:
+            phth4_ok &= np.isfinite(edi_by_chem[c])
+        else:
+            phth4_ok &= False
     phth_eq = (
         1.0 * np.nan_to_num(edi_by_chem.get("DEHP", 0.0), nan=0.0)
         + 5.0 * np.nan_to_num(edi_by_chem.get("DBP", 0.0), nan=0.0)
         + 0.1 * np.nan_to_num(edi_by_chem.get("BBzP", 0.0), nan=0.0)
         + 0.3 * np.nan_to_num(edi_by_chem.get("DiNP", 0.0), nan=0.0)
     )
-    hq_phth_efsa = phth_eq / 0.05
+    hq_phth_efsa = np.where(phth4_ok, phth_eq / 0.05, np.nan)
 
     def _summarize_hi(hq_dict: dict[str, np.ndarray], chem_subset: list[str] | None = None) -> tuple[dict[str, Any], np.ndarray, np.ndarray, np.ndarray]:
         keys = [k for k in (chem_subset or list(hq_dict.keys())) if k in hq_dict]
@@ -559,7 +749,7 @@ def _evaluate_cohort_exp3(
         pct_hi = survey_mean_and_se(exceed_hi, weights, strata, psu, domain=valid)
         pct_single = survey_mean_and_se(exceed_single, weights, strata, psu, domain=valid)
         pct_hidden = survey_mean_and_se(hidden_mix, weights, strata, psu, domain=valid)
-        # Share of HI driven by each chemical (median share across valid domain)
+        # Share of HI driven by each chemical (survey-weighted mean share across valid domain)
         shares = np.where(hi[:, None] > 0, mat / np.maximum(hi[:, None], 1e-30), 0.0)
         w_v = weights[valid]
         top_drivers = {
@@ -589,16 +779,78 @@ def _evaluate_cohort_exp3(
 
     hi_cur_all, hi_cur_vec, _, _ = _summarize_hi(hq_cur)
     hi_leg_all, hi_leg_vec, _, _ = _summarize_hi(hq_leg)
+    hi_cur_sys_all, _, _, _ = _summarize_hi(hq_cur_sys)
+    hi_leg_sys_all, _, _, _ = _summarize_hi(hq_leg_sys)
+    dom_complete20 = domain.copy()
+    for k in hq_cur:
+        dom_complete20 &= np.isfinite(hq_cur[k])
+
+    auth_keys = [k for k in hq_cur if str(bench_map[k].get("benchmark_tier", "")) == "authoritative_hbgv"]
+    hq_leg_epa2016 = dict(hq_leg)
+    if "PFOA" in edi_by_chem:
+        hq_leg_epa2016["PFOA"] = edi_by_chem["PFOA"] / 2.0e-5
+    if "PFOS" in edi_by_chem:
+        hq_leg_epa2016["PFOS"] = edi_by_chem["PFOS"] / 2.0e-5
+
+    hq_leg_bp3_fue010 = dict(hq_leg)
+    hq_leg_bp3_hbgv0679 = dict(hq_leg)
+    hq_leg_bp3_both = dict(hq_leg)
+    if "BP3" in edi_by_chem:
+        hq_leg_bp3_fue010["BP3"] = edi_sys_by_chem["BP3"] / float(bench_map["BP3"]["hbgv_legacy_mg_kg_d"])
+        h_bp3_sccs = float(bench_map["BP3"]["hbgv_systemic_alt_mg_kg_d"])
+        hq_leg_bp3_hbgv0679["BP3"] = edi_by_chem["BP3"] / h_bp3_sccs
+        hq_leg_bp3_both["BP3"] = edi_sys_by_chem["BP3"] / h_bp3_sccs
+
+    hq_leg_tcpy50 = dict(hq_leg)
+    if "Chlorpyrifos" in hq_leg:
+        hq_leg_tcpy50["Chlorpyrifos"] = 0.50 * hq_leg["Chlorpyrifos"]
+
+    hq_leg_combo = dict(hq_leg_epa2016)
+    if "BP3" in hq_leg_bp3_both:
+        hq_leg_combo["BP3"] = hq_leg_bp3_both["BP3"]
+    if "Chlorpyrifos" in hq_leg_tcpy50:
+        hq_leg_combo["Chlorpyrifos"] = hq_leg_tcpy50["Chlorpyrifos"]
+
+    us_only_hbgv = {
+        "PFOA": 3.0e-8, "PFOS": 1.0e-7, "PFHxS": 4.0e-10, "PFDA": 2.0e-9, "PFNA": 3.0e-6,
+        "BPA": 0.05, "TCS": 0.30, "DEHP": 0.02, "DBP": 0.10, "BBzP": 0.20, "DEP": 0.80,
+        "Chlorpyrifos": 3.0e-4, "D24": 0.21, "Pyrethroids_Delta": 0.01,
+    }
+    hq_us_only = {k: edi_by_chem[k] / v for k, v in us_only_hbgv.items() if k in edi_by_chem}
+    eu_only_hbgv = {
+        "BPA": 2.0e-7, "MPB": 10.0, "DEHP": 0.05, "DBP": 0.01, "BBzP": 0.50,
+        "DiNP": 0.15, "D24": 0.02, "Pyrethroids_Delta": 0.01,
+    }
+    hq_eu_only = {k: edi_by_chem[k] / v for k, v in eu_only_hbgv.items() if k in edi_by_chem}
+    hq_eu_with_pfas4 = dict(hq_eu_only)
+    hq_eu_with_pfas4["PFAS_SUM4"] = hq_pfas4_efsa
+
+    cpf_cpad_f20_49: dict[str, Any] | None = None
+    if "Chlorpyrifos" in edi_by_chem:
+        dom_f_repro = domain & (sex == 1.0) & (age >= 20.0) & (age <= 49.0) & np.isfinite(edi_by_chem["Chlorpyrifos"])
+        hq_cpad_100 = edi_by_chem["Chlorpyrifos"] / 3.0e-5
+        hq_cpad_50 = 0.50 * hq_cpad_100
+        cpf_cpad_f20_49 = {
+            "n_valid_females_20_49": int(np.sum(dom_f_repro)),
+            "cpad_mg_kg_d": 3.0e-5,
+            "parent_100pct_tcpy_hq": _weighted_summary(hq_cpad_100, weights, dom_f_repro),
+            "parent_100pct_tcpy_pct_ge_1": round(100.0 * survey_mean_and_se((hq_cpad_100 >= 1.0).astype(float), weights, strata, psu, domain=dom_f_repro)["mean"], 4),
+            "preformed_50pct_tcpy_hq": _weighted_summary(hq_cpad_50, weights, dom_f_repro),
+            "preformed_50pct_tcpy_pct_ge_1": round(100.0 * survey_mean_and_se((hq_cpad_50 >= 1.0).astype(float), weights, strata, psu, domain=dom_f_repro)["mean"], 4),
+        }
+
     # Non-PFAS / non-BPA subset (classic threshold mixture test for hidden exceedances!)
     no_pfas_bpa = [k for k in hq_cur if k not in {"PFOA", "PFOS", "PFHxS", "PFDA", "PFNA", "BPA"}]
     hi_cur_nopfas_bpa, _, _, _ = _summarize_hi(hq_cur, no_pfas_bpa)
     hi_leg_pfas_only, _, _, _ = _summarize_hi(hq_leg, ["PFOA", "PFOS", "PFHxS", "PFDA", "PFNA"])
 
     # Target-organ modified Hazard Indices (mHI)
+    met_keys = [k for k in hq_cur if "metabolic" in str(bench_map[k]["target_organ"])]
     organ_groups = {
         "immune": [k for k in hq_cur if "immune" in str(bench_map[k]["target_organ"])],
         "hepatic": [k for k in hq_cur if "hepatic" in str(bench_map[k]["target_organ"])],
-        "metabolic": [k for k in hq_cur if "metabolic" in str(bench_map[k]["target_organ"])],
+        "metabolic": met_keys,
+        "metabolic_excl_chlorpyrifos_ache": [k for k in met_keys if k != "Chlorpyrifos"],
         "endocrine_thyroid": [k for k in hq_cur if any(t in str(bench_map[k]["target_organ"]) for t in ("endocrine", "thyroid"))],
         "neurological": [k for k in hq_cur if "neurological" in str(bench_map[k]["target_organ"])],
     }
@@ -616,11 +868,19 @@ def _evaluate_cohort_exp3(
             "family": str(bench_map[cid]["family"]),
             "matrix": str(bench_map[cid]["matrix"]),
             "f_up_used": fup_used[cid],
+            "f_up_unfloored": fup_unfloored[cid],
+            "benchmark_tier": str(bench_map[cid].get("benchmark_tier", "")),
+            "jurisdiction": str(bench_map[cid].get("jurisdiction", "")),
             "logP_used": logp_used[cid],
+            "pKa_Donor_used": str(pka_donor_used[cid]) if pka_donor_used[cid] is not None else None,
             "armitage_f_free_iv": armitage_free_fraction_invitro(logp_used[cid]),
+            "armitage_f_free_ionized_tox21": armitage_free_fraction_ionized_tox21(
+                logp_used[cid], pka_donor_used[cid], human_fup=fup_used[cid]
+            ),
             "hbgv_current_mg_kg_d": float(bench_map[cid]["hbgv_current_mg_kg_d"]),
             "hbgv_legacy_mg_kg_d": float(bench_map[cid]["hbgv_legacy_mg_kg_d"]),
             "edi_mg_kg_d": _weighted_summary(edi_by_chem[cid], weights, domain),
+            "edi_systemic_mg_kg_d": _weighted_summary(edi_sys_by_chem[cid], weights, domain),
             "c_plasma_total_uM": _weighted_summary(c_tot_um[cid], weights, domain),
             "c_plasma_free_uM": _weighted_summary(c_free_um[cid], weights, domain),
             "hq_current": _weighted_summary(hc, weights, domain),
@@ -629,23 +889,42 @@ def _evaluate_cohort_exp3(
             "pct_hq_legacy_ge_1": round(100.0 * survey_mean_and_se((hl >= 1.0).astype(float), weights, strata, psu, domain=vc)["mean"], 4),
         }
 
-    # Bioactivity CA / IA / BER evaluator parameterized for the 4 structural ablations
+    # Bioactivity CA / IA / BER evaluator parameterized for structural ablations and sensitivities
+    def _media_factor(cid: str, media_mode: str) -> float:
+        if media_mode == "armitage_neutral_96well":
+            return armitage_free_fraction_invitro(logp_used[cid])
+        if media_mode == "ionized_tox21_1536well":
+            return armitage_free_fraction_ionized_tox21(
+                logp_used[cid], pka_donor_used.get(cid), human_fup=fup_used.get(cid)
+            )
+        return 1.0
+
     def _eval_bio_mode(
         pot_map: dict[tuple[str, str], tuple[float, float]],
         *,
         use_fup: bool,
-        use_armitage: bool,
-        arnt_on: bool,
-    ) -> tuple[dict[str, Any], np.ndarray, np.ndarray, np.ndarray]:
-        c_src = c_free_um if use_fup else c_tot_um
+        media_mode: str = "nominal",
+        arnt_on: bool = False,
+        c_tot_src: dict[str, np.ndarray] | None = None,
+        c_free_src: dict[str, np.ndarray] | None = None,
+        exclude_chems: frozenset[str] = frozenset(),
+        domain_mask: np.ndarray | None = None,
+    ) -> tuple[dict[str, Any], np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        eval_dom = domain if domain_mask is None else domain_mask
+        c_src = (c_free_um if c_free_src is None else c_free_src) if use_fup else (c_tot_um if c_tot_src is None else c_tot_src)
         per_axis: dict[str, Any] = {}
         total_hi_ca = np.zeros(n, dtype=float)
         max_theta = np.zeros(n, dtype=float)
         global_min_ber = np.full(n, 1e12, dtype=float)
+        axis_ia_list: list[np.ndarray] = []
+        chem_best_ber: dict[str, tuple[float, str, float]] = {}
         total_active_pairs = 0
 
         for ax in RECEPTOR_AXES:
-            cids_ax = [cid for cid, dtx in dtx_by_chem.items() if cid in c_src and (dtx, ax) in pot_map]
+            cids_ax = [
+                cid for cid, dtx in dtx_by_chem.items()
+                if cid in c_src and cid not in exclude_chems and (dtx, ax) in pot_map
+            ]
             # Avoid double-counting DEHP + MEHP simultaneously unless distinct (prefer MEHP if both active)
             if "DEHP" in cids_ax and "MEHP" in cids_ax:
                 cids_ax.remove("DEHP")
@@ -655,19 +934,25 @@ def _evaluate_cohort_exp3(
             total_active_pairs += len(cids_ax)
             c_mat = np.column_stack([c_src[cid] for cid in cids_ax])
             ac_vec = np.array(
-                [
-                    pot_map[(dtx_by_chem[cid], ax)][0]
-                    * (armitage_free_fraction_invitro(logp_used[cid]) if use_armitage else 1.0)
-                    for cid in cids_ax
-                ],
+                [pot_map[(dtx_by_chem[cid], ax)][0] * _media_factor(cid, media_mode) for cid in cids_ax],
                 dtype=float,
             )
+            for j, cid in enumerate(cids_ax):
+                cv = c_mat[:, j]
+                ok_c = eval_dom & (weights > 0) & np.isfinite(cv) & (cv > 0)
+                if np.any(ok_c):
+                    ber_c = ac_vec[j] / cv[ok_c]
+                    q50_c, q05_c = weighted_quantile(ber_c, weights[ok_c], [0.50, 0.05])
+                    prev = chem_best_ber.get(cid)
+                    if prev is None or float(q50_c) < prev[0]:
+                        chem_best_ber[cid] = (float(q50_c), ax, float(q05_c))
+
             eff_vec = np.array([pot_map[(dtx_by_chem[cid], ax)][1] for cid in cids_ax], dtype=float)
             endo = 0.5 if ax in {"ESR1", "ESR2", "AR", "THR"} else 0.0
             res_ax = compute_ca_ia_receptor_metrics(
                 c_mat, ac_vec, eff_vec, endo_ratio=endo, arnt_competition=(arnt_on and ax == "AHR")
             )
-            ok_ax = domain & np.any(np.isfinite(c_mat), axis=1)
+            ok_ax = eval_dom & np.any(np.isfinite(c_mat), axis=1)
             hi_v = res_ax["hi_internal_ca"]
             th_v = res_ax["theta_xeno"]
             ia_v = res_ax["e_ia"]
@@ -675,6 +960,7 @@ def _evaluate_cohort_exp3(
             total_hi_ca += np.nan_to_num(hi_v, nan=0.0)
             max_theta = np.maximum(max_theta, np.nan_to_num(th_v, nan=0.0))
             global_min_ber = np.minimum(global_min_ber, np.where(np.isfinite(ber_v), ber_v, 1e12))
+            axis_ia_list.append(np.clip(np.nan_to_num(ia_v, nan=0.0), 0.0, 0.999999))
 
             entry = {
                 "n_active_chemicals": len(cids_ax),
@@ -699,52 +985,157 @@ def _evaluate_cohort_exp3(
                 entry["arnt_hif_frac_delta_p95"] = float(np.percentile(np.abs(res_ax["arnt_hif_delta"][ok_ax]), 95)) if np.any(ok_ax) else 0.0
             per_axis[ax] = entry
 
-        # Combined log-BER summary across all active receptors
-        g_e_ia = 1.0 - np.prod(
-            [1.0 - np.clip(np.nan_to_num(total_hi_ca, nan=0.0) / (1.0 + np.nan_to_num(total_hi_ca, nan=0.0)), 0.0, 0.999999)],
-            axis=0,
-        )
+        # True multi-axis Bliss independence across all active receptor axes: 1 - prod_a (1 - E_IA,a)
+        if axis_ia_list:
+            g_e_ia = 1.0 - np.prod(1.0 - np.vstack(axis_ia_list), axis=0)
+        else:
+            g_e_ia = np.zeros(n, dtype=float)
+        ca_hill = total_hi_ca / (1.0 + np.maximum(total_hi_ca, 0.0))
+        max_abs_diff = float(np.nanmax(np.abs(g_e_ia[eval_dom] - ca_hill[eval_dom]))) if np.any(eval_dom) else 0.0
+
+        top8_drivers = [
+            {"chemical": cid, "critical_axis": ax, "median_ber": round(p50_c, 6), "p05_ber": round(p05_c, 6)}
+            for cid, (p50_c, ax, p05_c) in sorted(chem_best_ber.items(), key=lambda kv: kv[1][0])[:8]
+        ]
+
         summary = {
+            "n_domain": int(np.sum(eval_dom & (weights > 0))),
             "total_active_chem_axis_pairs": int(total_active_pairs),
+            "n_active_axes": int(len(axis_ia_list)),
             "use_fup_unbound": bool(use_fup),
-            "use_armitage_free_media": bool(use_armitage),
+            "use_armitage_free_media": bool(media_mode != "nominal"),
+            "media_mode": media_mode,
             "arnt_competition_on": bool(arnt_on),
-            "sum_hi_internal_ca_all_axes": _weighted_summary(total_hi_ca, weights, domain),
-            "max_theta_xeno_all_axes": _weighted_summary(max_theta, weights, domain),
-            "global_min_ber": _weighted_summary(global_min_ber, weights, domain),
-            "pct_global_ber_lt_100": round(100.0 * survey_mean_and_se((global_min_ber < 100.0).astype(float), weights, strata, psu, domain=domain)["mean"], 4),
-            "pct_global_ber_lt_1000": round(100.0 * survey_mean_and_se((global_min_ber < 1000.0).astype(float), weights, strata, psu, domain=domain)["mean"], 4),
+            "sum_hi_internal_ca_all_axes": _weighted_summary(total_hi_ca, weights, eval_dom),
+            "max_theta_xeno_all_axes": _weighted_summary(max_theta, weights, eval_dom),
+            "global_e_ia_bliss_all_axes": _weighted_summary(g_e_ia, weights, eval_dom),
+            "global_e_ia_max_abs_diff_vs_ca_hill": max_abs_diff,
+            "global_e_ia_differs_from_ca_hill": bool(max_abs_diff > 1e-6),
+            "global_min_ber": _weighted_summary(global_min_ber, weights, eval_dom),
+            "pct_global_ber_lt_100": round(100.0 * survey_mean_and_se((global_min_ber < 100.0).astype(float), weights, strata, psu, domain=eval_dom)["mean"], 4),
+            "pct_global_ber_lt_1000": round(100.0 * survey_mean_and_se((global_min_ber < 1000.0).astype(float), weights, strata, psu, domain=eval_dom)["mean"], 4),
+            "top8_median_ber_drivers": top8_drivers,
             "per_receptor_axis": per_axis,
         }
-        return summary, total_hi_ca, max_theta, g_e_ia
+        return summary, total_hi_ca, max_theta, g_e_ia, global_min_ber
 
-    # Primary clean-room bioactivity mode: Selective Z>=3, f_up measured, nominal AC50, ARNT OFF
-    bio_primary, hi_int_prim, theta_prim, eia_prim = _eval_bio_mode(pot_selective, use_fup=True, use_armitage=False, arnt_on=False)
-    # Armitage sensitivity (nominal -> free media)
-    bio_armitage, hi_int_arm, _, _ = _eval_bio_mode(pot_selective, use_fup=True, use_armitage=True, arnt_on=False)
-    # Ablation A1: ARNT competition ON
-    bio_a1_arnt_on, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, use_armitage=False, arnt_on=True)
-    # Ablation A2: No plasma binding (f_up = 1.0, total nominal concentration)
-    bio_a2_no_fup, _, _, _ = _eval_bio_mode(pot_selective, use_fup=False, use_armitage=False, arnt_on=False)
-    # Ablation A3: Unfiltered ToxCast raw hits (no cytotoxicity burst Z>=3 filter)
-    bio_a3_raw_burst, hi_int_raw, _, _ = _eval_bio_mode(pot_raw, use_fup=True, use_armitage=False, arnt_on=False)
-    bio_a3_raw_no_fup, _, _, _ = _eval_bio_mode(pot_raw, use_fup=False, use_armitage=False, arnt_on=False)
+    # Primary clean-room bioactivity mode: Selective Z>=3, systemic BP3 (F_ue=0.10), floored f_up (>=1e-4), de-indexed eGFR, min(AC50)
+    bio_primary, hi_int_prim, theta_prim, eia_prim, ber_prim = _eval_bio_mode(pot_selective, use_fup=True, media_mode="nominal", arnt_on=False)
+    bio_complete20, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="nominal", arnt_on=False, domain_mask=dom_complete20)
+    bio_bp3_001, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="nominal", arnt_on=False, c_tot_src=c_tot_bp3_001, c_free_src=c_free_bp3_001)
+    bio_no_bp3, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="nominal", arnt_on=False, exclude_chems=frozenset({"BP3"}))
+    bio_armitage, hi_int_arm, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="armitage_neutral_96well", arnt_on=False)
+    bio_ionized_tox21, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="ionized_tox21_1536well", arnt_on=False)
+    bio_fgut002, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="nominal", arnt_on=False, c_tot_src=c_tot_fgut002, c_free_src=c_free_fgut002)
+
+    # Structural ablations A1-A3
+    bio_a1_arnt_on, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=True, media_mode="nominal", arnt_on=True)
+    bio_a2_no_fup, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=False, media_mode="nominal", arnt_on=False)
+    bio_a2b_unfloored, _, _, _, _ = _eval_bio_mode(pot_selective, use_fup=False, media_mode="nominal", arnt_on=False, c_tot_src=c_tot_unfloored, c_free_src=c_free_unfloored)
+    bio_a3_raw_burst, hi_int_raw, _, _, ber_raw = _eval_bio_mode(pot_raw, use_fup=True, media_mode="nominal", arnt_on=False)
+    bio_a3_raw_no_fup, _, _, _, _ = _eval_bio_mode(pot_raw, use_fup=False, media_mode="nominal", arnt_on=False)
+
+    # Strict monotonicity guard for A3: raw active min BER must never exceed selective Z>=3 min BER
+    n_ber_inv = int(np.sum(domain & (ber_raw > ber_prim + 1e-9)))
+    max_ber_inv = float(np.max(np.where(domain, ber_raw - ber_prim, 0.0))) if np.any(domain) else 0.0
+    if n_ber_inv > 0:
+        raise RuntimeError(f"A3 BER monotonicity inversion detected for {n_ber_inv} participants (max diff={max_ber_inv})")
+    n_pot_inv = sum(
+        1 for key, (ac_sel, _) in pot_selective.items()
+        if (key not in pot_raw) or (pot_raw[key][0] > ac_sel + 1e-12)
+    )
+    if n_pot_inv > 0:
+        raise RuntimeError(f"A3 potency monotonicity inversion detected for {n_pot_inv} (dtxsid, axis) pairs")
+    a3_monotonicity_check = {
+        "aggregation_rule": "strictly_monotone_min_ac50_uM",
+        "n_potency_inversions": int(n_pot_inv),
+        "n_participant_ber_inversions": int(n_ber_inv),
+        "max_raw_minus_selective_ber": max_ber_inv,
+        "verified_monotone": True,
+    }
+
+    toxcast_subsets: dict[str, Any] = {}
+    if tc_df is not None:
+        subset_specs = {
+            "human_only": (tc_df[tc_df["is_human"]], "is_selective_z3"),
+            "analytical_qc_pass": (tc_df[tc_df["analytical_qc"] == "pass"], "is_selective_z3"),
+            "ice_flags_le_2": (tc_df, "is_selective_z3_qc"),
+            "empirical_cytotox_only": (tc_df[tc_df["is_empirical_cytotox"]], "is_selective_z3"),
+            "median_hitc_ge_090": (tc_df[tc_df["median_hitc"] >= 0.90], "is_selective_z3"),
+            "agonist_gain_only": (tc_df[tc_df["signal_direction"] == "gain"], "is_selective_z3"),
+            "antagonist_loss_only": (tc_df[tc_df["signal_direction"] == "loss"], "is_selective_z3"),
+        }
+        for sname, (sdf, scol) in subset_specs.items():
+            spot = _aggregate_potency(sdf, selective_only=True, selective_col=scol)
+            sbio, _, _, _, _ = _eval_bio_mode(spot, use_fup=True, media_mode="nominal", arnt_on=False)
+            toxcast_subsets[sname] = {
+                "n_rows_input": int(len(sdf)),
+                "total_active_chem_axis_pairs": sbio["total_active_chem_axis_pairs"],
+                "n_active_axes": sbio["n_active_axes"],
+                "global_min_ber": sbio["global_min_ber"],
+                "sum_hi_internal_ca_all_axes": sbio["sum_hi_internal_ca_all_axes"],
+                "pct_global_ber_lt_100": sbio["pct_global_ber_lt_100"],
+                "pct_global_ber_lt_1000": sbio["pct_global_ber_lt_1000"],
+                "top8_median_ber_drivers": sbio["top8_median_ber_drivers"],
+            }
 
     out = {
         "n_domain": int(np.sum(domain & (weights > 0))),
+        "n_complete20": int(np.sum(dom_complete20 & (weights > 0))),
+        "tk_primary_note": (
+            "Primary internal plasma concentrations use BP3 systemic absorbed F_ue = 0.10, "
+            "httk positive f_up floor = 1e-4, and DuBois BSA de-indexed eGFR. Parallel sensitivities "
+            "report conservative dermal BP3 F_ue = 0.01, leave-BP3-out, unfloored f_up, phenol F_gut = 0.02, "
+            "neutral 96-well Armitage, and ionization-aware Tox21 1,536-well (5 uL, 2% FBS) media factors."
+        ),
         "ce_24h_g_day_dist": _weighted_summary(ce24, weights, domain),
         "regulatory_risk": {
             "current_2023_2025_all": hi_cur_all,
             "legacy_all": hi_leg_all,
+            "tier2_organ_mhi": {
+                "current": mhi_current,
+                "legacy": mhi_legacy,
+            },
+            "tier0_authoritative_only": {
+                "n_authoritative_chemicals": len(auth_keys),
+                "excluded_screening_or_proxy": [k for k in hq_cur if k not in auth_keys],
+                "current": _summarize_hi(hq_cur, auth_keys)[0],
+                "legacy_atsdr2021": _summarize_hi(hq_leg, auth_keys)[0],
+                "legacy_epa2016_pfas_2e5": _summarize_hi(hq_leg_epa2016, auth_keys)[0],
+            },
+            "tier0_full20_systemic_calibrated": {
+                "note": "BP3 uses systemic F_ue = 0.10 and SCCS/1625/20 PoD_sys/100 = 0.679 mg/kg/d; Chlorpyrifos applies 50% preformed environmental TCPy adjustment.",
+                "current": hi_cur_sys_all,
+                "legacy": hi_leg_sys_all,
+            },
+            "tier0_full20_conservative_screening": {
+                "note": "BP3 uses applied-dermal F_ue = 0.01 and screening comparator 0.10 mg/kg/d; Chlorpyrifos assumes 100% parent intake.",
+                "current": hi_cur_all,
+                "legacy": hi_leg_all,
+            },
+            "single_factor_counterfactuals_legacy": {
+                "epa2016_pfas_2e5_only": _summarize_hi(hq_leg_epa2016)[0],
+                "bp3_fue_sys_010_only": _summarize_hi(hq_leg_bp3_fue010)[0],
+                "bp3_hbgv_0679_at_fue001_only": _summarize_hi(hq_leg_bp3_hbgv0679)[0],
+                "bp3_sccs_0679_only": _summarize_hi(hq_leg_bp3_both)[0],
+                "leave_bp3_out": _summarize_hi(hq_leg, [k for k in hq_leg if k != "BP3"])[0],
+                "tcpy_50pct_preformed_only": _summarize_hi(hq_leg_tcpy50)[0],
+                "epa2016_plus_bp3_0679_plus_tcpy_50pct": _summarize_hi(hq_leg_combo)[0],
+                "chlorpyrifos_fqpa_cpad_3e5_females_20_49": cpf_cpad_f20_49,
+                "jurisdiction_us_only": _summarize_hi(hq_us_only)[0],
+                "jurisdiction_eu_only": _summarize_hi(hq_eu_only)[0],
+                "jurisdiction_eu_only_with_pfas_sum4": _summarize_hi(hq_eu_with_pfas4)[0],
+            },
             "current_excl_pfas_and_bpa": hi_cur_nopfas_bpa,
             "legacy_pfas_only": hi_leg_pfas_only,
             "efsa_2020_sum4_pfas_hq": _weighted_summary(hq_pfas4_efsa, weights, pfas4_ok),
             "efsa_2020_sum4_pfas_pct_ge_1": round(
                 100.0 * survey_mean_and_se((hq_pfas4_efsa >= 1.0).astype(float), weights, strata, psu, domain=pfas4_ok)["mean"], 4
             ),
-            "efsa_2019_phthalates_group_hq": _weighted_summary(hq_phth_efsa, weights, domain),
+            "efsa_2019_phthalates_group_label": "DEHP+DBP+BBzP+DiNP (strict complete-case; excludes DiBP proxy)",
+            "efsa_2019_phthalates_group_hq": _weighted_summary(hq_phth_efsa, weights, phth4_ok),
             "efsa_2019_phthalates_pct_ge_1": round(
-                100.0 * survey_mean_and_se((hq_phth_efsa >= 1.0).astype(float), weights, strata, psu, domain=domain)["mean"], 4
+                100.0 * survey_mean_and_se((hq_phth_efsa >= 1.0).astype(float), weights, strata, psu, domain=phth4_ok)["mean"], 4
             ),
             "mhi_by_target_organ_current": mhi_current,
             "mhi_by_target_organ_legacy": mhi_legacy,
@@ -753,11 +1144,19 @@ def _evaluate_cohort_exp3(
         },
         "per_chemical_summary": chem_table,
         "bioactivity_primary_selective_fup": bio_primary,
+        "bioactivity_complete20_n3095": bio_complete20,
+        "bioactivity_bp3_conservative_fue001": bio_bp3_001,
+        "bioactivity_leave_bp3_out": bio_no_bp3,
         "bioactivity_armitage_free_media": bio_armitage,
+        "bioactivity_ionized_tox21_1536well": bio_ionized_tox21,
+        "bioactivity_phenols_fgut_002": bio_fgut002,
+        "toxcast_subset_sensitivities": toxcast_subsets,
+        "a3_monotonicity_check": a3_monotonicity_check,
         "ablations": {
             "A1_arnt_competition_ON": bio_a1_arnt_on,
             "A1_arnt_competition_OFF_ref": bio_primary["per_receptor_axis"].get("AHR", {}),
             "A2_no_albumin_binding_fup_1": bio_a2_no_fup,
+            "A2b_unfloored_fup_no_binding": bio_a2b_unfloored,
             "A3_unfiltered_cytotox_burst_fup": bio_a3_raw_burst,
             "A3_unfiltered_cytotox_burst_no_fup": bio_a3_raw_no_fup,
             "A4_hbgv_current_vs_legacy_delta_pct_hi_ge_1": round(
@@ -765,6 +1164,9 @@ def _evaluate_cohort_exp3(
             ),
             "A4_hbgv_current_vs_legacy_delta_pct_hidden": round(
                 hi_cur_all["pct_hidden_mixture_exceedance"] - hi_leg_all["pct_hidden_mixture_exceedance"], 4
+            ),
+            "A4_authoritative16_current_vs_legacy_delta_pct_hi_ge_1": round(
+                _summarize_hi(hq_cur, auth_keys)[0]["pct_hi_ge_1"] - _summarize_hi(hq_leg, auth_keys)[0]["pct_hi_ge_1"], 4
             ),
         },
     }
@@ -829,6 +1231,18 @@ def _compare_clinical_fit_validation(
             }
         cont_out[oid] = row_cmp
 
+    # Apply global BH-FDR across all evaluated continuous clinical models (m = 30)
+    flat_refs: list[tuple[str, str, float]] = []
+    for oid, rmap in cont_out.items():
+        for pname, entry in rmap.items():
+            if "p" in entry:
+                flat_refs.append((oid, pname, float(entry["p"])))
+    if flat_refs:
+        q_all = benjamini_hochberg([r[2] for r in flat_refs])
+        for (oid, pname, _), qv in zip(flat_refs, q_all):
+            cont_out[oid][pname]["q_bh_all30"] = float(qv)
+    n_fdr30 = int(sum(1 for oid, pname, _ in flat_refs if cont_out[oid][pname]["q_bh_all30"] < 0.05))
+
     # Binary clinical cutoff weighted ROC-AUC (hs-CRP > 3 mg/L, HOMA-IR >= 2.5)
     bin_out: dict[str, Any] = {}
     for bname, flag, do in (
@@ -846,11 +1260,15 @@ def _compare_clinical_fit_validation(
             bcmp[pname] = {"weighted_auc_unadjusted": auc, "n": int(np.sum(ok)), "n_cases": int(np.sum(flag[ok] == 1.0))}
         bin_out[bname] = bcmp
 
-    return {"continuous_models": cont_out, "binary_roc_auc": bin_out}
+    return {
+        "continuous_models": cont_out,
+        "continuous_bh_fdr_summary": {"m_total": len(flat_refs), "n_fdr_lt_005": n_fdr30},
+        "binary_roc_auc": bin_out,
+    }
 
 
 def _run_ode_pbtk_verification(httk_map: dict[str, dict[str, Any]], bench_map: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Run 6-compartment Radau ODE PBTK benchmarks (5 archetypes) verifying mass balance < 1e-10."""
+    """Run 6-compartment Radau ODE PBTK benchmarks (8 archetypes) verifying mass balance < 1e-10."""
     results: dict[str, Any] = {}
     # 1. Persistent PFAS archetypes with calibrated OAT4/URAT1 + ASBT reabsorption
     for pfas_id in ("PFOA", "PFOS", "PFHxS"):
@@ -917,6 +1335,9 @@ def _run_ode_pbtk_verification(httk_map: dict[str, dict[str, Any]], bench_map: d
 
 
 def main() -> int:
+    # Hard gate: verify cryptographic preregistration lock before executing EXP-3
+    verified_lock = verify_preregistration_lock(REPO_ROOT)
+
     val_path = REPO_ROOT / "results" / "exp1_validation_2017_2018_oneshot.json"
     disc_path = REPO_ROOT / "results" / "exp1_discovery_2015_2016_frozen.json"
     tc_path = REPO_ROOT / "data" / "curated" / "toxcast_v43_selective_ac50.csv"
@@ -937,9 +1358,11 @@ def main() -> int:
     httk_map = {str(r["short_id"]): r.to_dict() for _, r in httk_df.iterrows()}
 
     tc_df = _load_toxcast_table(tc_path)
-    pot_selective = _aggregate_potency(tc_df, selective_only=True)
-    pot_raw = _aggregate_potency(tc_df, selective_only=False)
-    print(f"[EXP-3] Loaded ToxCast table: {len(tc_df)} rows | selective pairs={len(pot_selective)} | raw active pairs={len(pot_raw)}", flush=True)
+    pot_sel_meta: dict[tuple[str, str], dict[str, float | int]] = {}
+    pot_raw_meta: dict[tuple[str, str], dict[str, float | int]] = {}
+    pot_selective = _aggregate_potency(tc_df, selective_only=True, metadata_out=pot_sel_meta)
+    pot_raw = _aggregate_potency(tc_df, selective_only=False, metadata_out=pot_raw_meta)
+    print(f"[EXP-3] Lock verified ({len(verified_lock)} files). Loaded ToxCast table: {len(tc_df)} rows | selective pairs={len(pot_selective)} | raw active pairs={len(pot_raw)}", flush=True)
 
     # Load NHANES 2015-2016 [I] and 2017-2018 [J]
     cfg = load_cycles_config(REPO_ROOT)
@@ -971,8 +1394,8 @@ def main() -> int:
     df_j, wj, stj, psj, dom_j, dom_fj = _load_5p("validation_2017_2018", bridge=False)
 
     print("[EXP-3] Computing per-participant reverse dosimetry, HI_reg, BER, CA/IA & 4 ablations...", flush=True)
-    res_i, _ = _evaluate_cohort_exp3(df_i, wi, sti, psi, dom_i, bench_map, httk_map, pot_selective, pot_raw)
-    res_j, vecs_j = _evaluate_cohort_exp3(df_j, wj, stj, psj, dom_j, bench_map, httk_map, pot_selective, pot_raw)
+    res_i, _ = _evaluate_cohort_exp3(df_i, wi, sti, psi, dom_i, bench_map, httk_map, pot_selective, pot_raw, tc_df=tc_df)
+    res_j, vecs_j = _evaluate_cohort_exp3(df_j, wj, stj, psj, dom_j, bench_map, httk_map, pot_selective, pot_raw, tc_df=tc_df)
 
     # Pooled 2015-2018 (4-year WTSB4YR = WTSB2YR / 2)
     shared_cols = sorted(set(df_i.columns) & set(df_j.columns))
@@ -981,7 +1404,7 @@ def main() -> int:
     st4 = np.concatenate([sti, stj + 1000.0])
     ps4 = np.concatenate([psi, psj])
     dom4 = np.concatenate([dom_i, dom_j])
-    res_pool, _ = _evaluate_cohort_exp3(pool, w4, st4, ps4, dom4, bench_map, httk_map, pot_selective, pot_raw)
+    res_pool, _ = _evaluate_cohort_exp3(pool, w4, st4, ps4, dom4, bench_map, httk_map, pot_selective, pot_raw, tc_df=tc_df)
 
     # Explanatory comparison on held-out validation cohort 2017-2018 [J]
     cmp_j = _compare_clinical_fit_validation(df_j, vecs_j, wj, stj, psj, dom_j, dom_fj, disc_json["frozen_covariate_medians"])
@@ -997,7 +1420,7 @@ def main() -> int:
     print("[EXP-3] Running Sobol (N=2,048) and LHS-PRCC (N=2,000) global sensitivity analysis...", flush=True)
     med_obs = {
         k: float(np.nanmedian(pool.loc[dom4, k].to_numpy(dtype=float)))
-        for k in ("sum_PFOA", "BPA", "sum_DEHP", "TCPy", "ucr_mg_dl", "weight_kg")
+        for k in ("sum_PFOA", "PFHxS", "BPA", "BP3", "sum_DEHP", "TCPy", "ucr_mg_dl", "weight_kg")
         if k in pool.columns
     }
 
@@ -1012,7 +1435,9 @@ def main() -> int:
         httk_map,
         bench_map,
         pfoa_ac50_um=_min_ac50_dtx("DTXSID8031865", 20.0),
+        pfhxs_ac50_um=_min_ac50_dtx("DTXSID7040150", 20.0),
         bpa_ac50_um=_min_ac50_dtx("DTXSID7020182", 0.5),
+        bp3_ac50_um=_min_ac50_dtx("DTXSID3022405", 5.0),
         mehp_ac50_um=_min_ac50_dtx("DTXSID2025680", 10.0),
         cpf_ac50_um=_min_ac50_dtx("DTXSID4020458", 10.0),
         sobol_n=2048,
@@ -1031,13 +1456,17 @@ def main() -> int:
             "stage": "EXP-3 Clean-Room PBPK/TK Reverse Dosimetry, BER, CA vs IA, and Ablations",
             "seed": SEED,
             "exp3_eval_utc": exp3_utc,
+            "preregistration_lock_verified": True,
+            "preregistration_lock_file_count": int(len(verified_lock)),
             "upstream_validation_oneshot_eval_utc": val_eval_utc,
             "httk_source": "CRAN httk v3.0.0 (chem.physical_and_invitro.data + pfas.clearance)",
             "toxcast_input_summary": {
+                "potency_aggregation": "min_ac50_uM (strictly monotone; ac50_p25 recorded as descriptive metadata)",
                 "rows_mapped_to_9_axes": int(len(tc_df)),
                 "selective_z3_chem_axis_pairs": int(len(pot_selective)),
                 "raw_active_chem_axis_pairs": int(len(pot_raw)),
                 "burst_filtered_out_pairs": int(max(len(pot_raw) - len(pot_selective), 0)),
+                "selective_pair_metadata": {f"{d}|{a}": v for (d, a), v in sorted(pot_sel_meta.items())},
             },
             "discovery_2015_2016": res_i,
             "validation_2017_2018": res_j,

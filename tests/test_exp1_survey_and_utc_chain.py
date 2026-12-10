@@ -12,13 +12,16 @@ import pytest
 from exposome_mixtures import SEED
 from exposome_mixtures.io_provenance import parse_utc_iso, read_json_strict, sha256_file
 from exposome_mixtures.nhanes.ingest import (
+    aggregate_rxq_rx,
     apply_deming_bridging,
     compute_egfr_ckdepi_2021,
     load_cycles_config,
+    merge_cycle_xpts,
     verify_preregistration_lock,
 )
 from exposome_mixtures.nhanes.mixtures import (
     apply_obrien_standardization,
+    build_covariate_matrix,
     compute_quartile_cutpoints,
     digitize_quantiles,
     fit_obrien_creatinine_model,
@@ -155,10 +158,90 @@ def test_obrien_qgcomp_and_wqs_identities() -> None:
     if qg["neg_psi"] < 0:
         assert np.isclose(sum(qg["neg_weights"].values()), 1.0, atol=1e-12)
 
+    assert "ci95_boot_t_df" in qg and "p_boot_percentile" in qg
+    assert len(qg["ci95_boot_t_df"]) == 2
+    assert qg["k_params_total"] == 1 + 4 + 2
+
+    # Constant covariate auto-dropped without singular failure
+    cov_const = np.column_stack([cov, np.ones(n)])
+    qg_c = fit_qgcomp(y, qmat, cov_const, w, strata, psu, dom, ["c1", "c2", "c3", "c4"], cov_names=["a", "s", "const_col"], n_boot=0)
+    assert "const_col" in qg_c["dropped_constant_covariates"]
+    assert np.isclose(qg_c["psi"], qg["psi"], atol=1e-10)
+
+    # Lower-tail <LOD tie maps cleanly to Q0 (side="left", matching R cut right=TRUE)
+    df_tie = pd.DataFrame({"x": [0.07] * 60 + list(np.linspace(0.1, 2.0, 40))})
+    w_tie = np.ones(100)
+    cuts_tie = compute_quartile_cutpoints(df_tie, ["x"], np.ones(100, dtype=bool), w_tie, q=4)
+    q_tie = digitize_quantiles(df_tie, ["x"], cuts_tie)
+    assert int(np.sum(q_tie[:, 0] == 0.0)) == 60
+
+    # O'Brien BMI-free sensitivity drops bmi_z
+    ob_nobmi = fit_obrien_creatinine_model(df, dom, w, include_bmi=False)
+    assert "bmi_z" not in ob_nobmi["names"]
+    df_nb = apply_obrien_standardization(df, ["c1"], ob_nobmi, suffix="__obrien_nobmi")
+    assert df_nb["c1__obrien_nobmi"].notna().all()
+
+    # Covariate modes: full vs parsimonious vs categorical
+    df_cov = df.copy()
+    df_cov["pir"] = 2.5
+    df_cov["educ_cat"] = rng.choice([1, 2, 3, 4, 5], size=n).astype(float)
+    df_cov["log2_cotinine"] = -3.0
+    df_cov["smoking_status"] = rng.choice([0, 1, 2], size=n).astype(float)
+    df_cov["alcohol_any_12m"] = rng.choice([0, 1], size=n).astype(float)
+    df_cov["alcohol_cat_3"] = rng.choice([0, 1, 2], size=n).astype(float)
+    xp, np_names, _ = build_covariate_matrix(df_cov, mode="parsimonious", include_bmi=True)
+    assert xp.shape == (n, 9) and "race_hispanic" in np_names
+    xc, nc_names, _ = build_covariate_matrix(df_cov, mode="categorical", include_bmi=True, include_egfr=True)
+    assert {"educ_1", "smoke_former", "smoke_current", "alcohol_mod", "alcohol_heavy"}.issubset(set(nc_names))
+    assert xc.shape[1] == len(nc_names)
+
     wqs = fit_wqs_repeated_holdout(y, qmat, cov, w, dom, ["c1", "c2", "c3", "c4"], direction=1, n_holdouts=6, n_boot=6, seed=SEED)
     w_sum = sum(v["mean"] for v in wqs["weights"].values())
     assert np.isclose(w_sum, 1.0, atol=1e-8)
     assert all(v["mean"] >= -1e-12 for v in wqs["weights"].values())
+
+
+def test_aggregate_rxq_rx_and_fastqx_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
+    rx_multi = pd.DataFrame(
+        {
+            "SEQN": [1, 1, 2, 2, 3, 4],
+            "RXDUSE": [1, 1, 1, 1, 1, 2],
+            "RXDDRUG": [
+                "LEVOTHYROXINE",
+                "ATORVASTATIN",
+                "PARATHYROID HORMONE",
+                "FLUTICASONE NASAL",
+                "PREDNISONE",
+                "",
+            ],
+        }
+    )
+    agg = aggregate_rxq_rx(rx_multi).set_index("SEQN")
+    assert len(agg) == 4
+    assert agg.loc[1, "rx_thyroid"] == 1.0 and agg.loc[1, "rx_lipid"] == 1.0
+    assert agg.loc[2, "rx_thyroid"] == 0.0 and agg.loc[2, "rx_systemic_steroid"] == 0.0
+    assert agg.loc[3, "rx_systemic_steroid"] == 1.0
+    assert agg.loc[4, "rx_any_use"] == 0.0 and agg.loc[4, "rx_has_drug_names"] == 1.0
+
+    rx_l = pd.DataFrame({"SEQN": [10, 11], "RXQ033": [1.0, 2.0], "RXQ050": [3.0, np.nan]})
+    agg_l = aggregate_rxq_rx(rx_l).set_index("SEQN")
+    assert agg_l.loc[10, "rx_has_drug_names"] == 0.0
+    assert agg_l.loc[10, "rx_any_use"] == 1.0 and agg_l.loc[11, "rx_any_use"] == 0.0
+    assert np.isnan(agg_l.loc[10, "rx_systemic_steroid"])
+
+    fake_tables = {
+        "DEMO_X.xpt": pd.DataFrame({"SEQN": pd.array([1, 2, 3], dtype="Int64")}),
+        "GLU_X.xpt": pd.DataFrame({"SEQN": pd.array([1, 2], dtype="Int64"), "PHAFSTHR": [10.0, np.nan]}),
+        "FASTQX_X.xpt": pd.DataFrame({"SEQN": pd.array([1, 2, 3], dtype="Int64"), "PHAFSTHR": [11.0, 9.0, 4.0]}),
+    }
+    with tempfile.TemporaryDirectory() as td:
+        td_path = Path(td)
+        for fname in fake_tables:
+            (td_path / fname).write_bytes(b"placeholder")
+        monkeypatch.setattr("exposome_mixtures.nhanes.ingest.read_xpt_clean", lambda p: fake_tables[p.name].copy())
+        merged = merge_cycle_xpts(td_path, ["DEMO_X", "GLU_X", "FASTQX_X"])
+        assert list(merged["PHAFSTHR"]) == [11.0, 9.0, 4.0]
+        assert merged.attrs["phafsthr_merge_audit"]["fastqx_non_null"] == 3
 
 
 def test_lock_guard_blocks_when_missing() -> None:
@@ -196,3 +279,17 @@ def test_exp1_preregistration_lock_and_utc_chain_when_present() -> None:
         t_eval = parse_utc_iso(val["validation_oneshot_eval_utc"])
         assert t_lock < t_start <= t_man < t_eval
         assert len(val["primary_outcomes"]) == 5
+        assert "src/exposome_mixtures/nhanes/mixtures.py" in verified
+        assert "src/exposome_mixtures/pbpk/models.py" in verified
+        assert disc["quartile_bin_counts_obrien"]["PFDA"]["Q0"] > 0
+        assert disc["quartile_bin_counts_raw"]["TCS"]["Q0"] > 0
+        assert disc["phafsthr_merge_audit"]["dom_1a_fasting_hr_pct_missing"] < 15.0
+
+    anc_path = REPO_ROOT / "results" / "exp1_pooled_and_ancillary.json"
+    if anc_path.is_file():
+        anc = read_json_strict(anc_path)
+        assert anc["cohort_1D_2021_2023_pfas"]["paq_l_summary"]["variance"] > 0.0
+        assert set(anc["cohort_1C_2011_2012_thyroid"]["outcomes"].keys()) == {
+            "log_tsh", "ft4", "ft3", "ft3_ft4_ratio", "tt4"
+        }
+        assert anc["global_multiplicity_bh_fdr"]["family_m17"]["m"] == 17

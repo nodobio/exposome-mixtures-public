@@ -87,33 +87,41 @@ def apply_pub_style() -> None:
     )
 
 
-def save_pub_figure(fig: Figure, out_stem: Path, *, pad_inches: float = 0.08) -> tuple[Path, Path]:
+def save_pub_figure(
+    fig: Figure,
+    out_stem: Path,
+    *,
+    pad_inches: float = 0.08,
+    bbox_inches: str | None = "tight",
+) -> tuple[Path, Path]:
     """Save a Matplotlib figure as both 600 DPI PNG and clean vectorial PDF."""
     out_stem.parent.mkdir(parents=True, exist_ok=True)
     png_path = out_stem.with_suffix(".png")
     pdf_path = out_stem.with_suffix(".pdf")
+    save_kw: dict[str, object] = {
+        "facecolor": "#FFFFFF",
+        "edgecolor": "#FFFFFF",
+        "bbox_inches": bbox_inches,
+    }
+    if bbox_inches is not None:
+        save_kw["pad_inches"] = pad_inches
     fig.savefig(
         png_path,
         format="png",
         dpi=TARGET_DPI,
-        facecolor="#FFFFFF",
-        edgecolor="#FFFFFF",
-        bbox_inches="tight",
-        pad_inches=pad_inches,
-        metadata={"Software": "Matplotlib"},
+        metadata={},
+        **save_kw,
     )
     fig.savefig(
         pdf_path,
         format="pdf",
-        facecolor="#FFFFFF",
-        edgecolor="#FFFFFF",
-        bbox_inches="tight",
-        pad_inches=pad_inches,
         metadata={
+            "Author": "Jorge Luis Estrada-Cendón",
             "Creator": "Matplotlib",
             "Producer": "Matplotlib",
             "CreationDate": None,
         },
+        **save_kw,
     )
     return png_path, pdf_path
 

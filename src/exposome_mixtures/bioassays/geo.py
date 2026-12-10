@@ -210,27 +210,48 @@ def _analyze_gse144775_day(
                     "chemical": chem,
                     "top_concentration_um": top_conc,
                     "n_dmso": len(dmso_idx),
+                    "n_dmso_pooled": len(dmso_idx),
                     "n_top_conc": len(top_idx),
+                    "n_treated": len(top_idx),
                     "gene_symbol": sym,
                     "pathway_module": module_by_gene[sym],
                     "mean_log2_cpm_dmso": round(float(np.mean(y_ctrl)), 4),
                     "mean_log2_cpm_top": round(float(np.mean(y_top)), 4),
                     "log2_fc_top_vs_dmso": round(lfc_top, 4),
-                    "p_welch_top": p_val,
+                    "p_welch_top": float(p_val),
+                    "p_welch_top_sci": f"{float(p_val):.6e}",
                     "spearman_dose_rho": round(rho, 4),
-                    "p_spearman_dose": p_rho,
+                    "p_spearman_dose": float(p_rho),
+                    "p_spearman_dose_sci": f"{float(p_rho):.6e}",
                     "exploratory_loec_um": loec_um,
                 }
             )
+
+    top_conc_meta: dict[str, dict[str, Any]] = {}
+    for chem in ("PFOA", "PFOS"):
+        if chem in chem_doses:
+            doses_sorted = sorted(chem_doses[chem])
+            tc_val = doses_sorted[-1]
+            top_conc_meta[chem] = {
+                "top_concentration_um": tc_val,
+                "n_treated": len(chem_doses[chem][tc_val]),
+                "n_dmso_pooled": len(dmso_idx),
+                "n_dose_levels": len(doses_sorted),
+                "all_doses_um": doses_sorted,
+            }
+
+    dmso_conc_labels = sorted({sample_names[i].split("_")[1] for i in dmso_idx if len(sample_names[i].split("_")) >= 2})
 
     return {
         "day": day_label,
         "n_samples": n_samp,
         "n_dmso_controls": len(dmso_idx),
+        "dmso_concentration_tokens": dmso_conc_labels,
         "n_probes_total": n_probes_total,
         "chemicals_present": sorted(chem_doses),
         "pfoa_doses_um": sorted(chem_doses.get("PFOA", {})),
         "pfos_doses_um": sorted(chem_doses.get("PFOS", {})),
+        "top_concentration_by_chemical": top_conc_meta,
         "prereg_genes_present": sorted(gene_expr),
         "prereg_genes_absent_from_panel": sorted(target_set - set(gene_expr)),
         "contrasts": contrasts,
@@ -310,26 +331,86 @@ def run_geo_triangulation(
         q_w = benjamini_hochberg([c["p_welch_top"] for c in all_contrasts])
         q_s = benjamini_hochberg([c["p_spearman_dose"] for c in all_contrasts])
         for c, qw, qs in zip(all_contrasts, q_w, q_s):
-            c["q_bh_welch_top"] = qw
-            c["q_bh_spearman_dose"] = qs
+            c["q_bh_welch_top"] = float(qw)
+            c["q_bh_welch_top_sci"] = f"{float(qw):.6e}"
+            c["q_bh_spearman_dose"] = float(qs)
+            c["q_bh_spearman_dose_sci"] = f"{float(qs):.6e}"
             c["sig_welch_fdr05"] = bool(qw < 0.05)
             c["sig_spearman_fdr05"] = bool(qs < 0.05)
 
     sig_hits = [c for c in all_contrasts if c.get("sig_welch_fdr05") or c.get("sig_spearman_fdr05")]
+    welch_hits = [c for c in all_contrasts if c.get("sig_welch_fdr05")]
+    n_welch_with_spearman = sum(1 for c in welch_hits if c.get("sig_spearman_fdr05"))
+    day_order = [d for d in ("D1", "D4", "D10", "D14") if d in day_summaries]
+    top_conc_by_chem_day: dict[str, dict[str, Any]] = {}
+    for chem in ("PFOA", "PFOS"):
+        top_conc_by_chem_day[chem] = {
+            d: day_summaries[d]["top_concentration_by_chemical"][chem]
+            for d in day_order
+            if chem in day_summaries[d].get("top_concentration_by_chemical", {})
+        }
+
+    # Check whether GSE144775_series_metadata.txt contains per-sample plate/batch metadata
+    g14_soft = raw_dir / "GSE144775_series_metadata.txt"
+    has_plate_meta = False
+    if g14_soft.is_file():
+        soft_txt = g14_soft.read_text(encoding="utf-8", errors="replace")
+        has_plate_meta = any(
+            ln.startswith("!Sample_") and any(tok in ln.lower() for tok in ("plate", "batch"))
+            for ln in soft_txt.splitlines()
+        )
+
+    treated_counts = [
+        info["n_treated"]
+        for d_map in top_conc_by_chem_day.values()
+        for info in d_map.values()
+    ]
+    dmso_counts = [day_summaries[d]["n_dmso_controls"] for d in day_order]
+
     return {
         "series": series_out,
         "gse144775_3d_liver_spheroids_empirical": {
-            "days_analyzed": sorted(day_summaries),
+            "days_analyzed": day_order,
             "day_summaries": day_summaries,
+            "top_concentrations_by_chemical_day": top_conc_by_chem_day,
+            "replicate_counts_summary": {
+                "n_samples_total": sum(day_summaries[d]["n_samples"] for d in day_order),
+                "n_treated_per_top_conc_range": [min(treated_counts), max(treated_counts)] if treated_counts else [],
+                "n_dmso_pooled_per_day_range": [min(dmso_counts), max(dmso_counts)] if dmso_counts else [],
+            },
             "total_contrasts_tested": len(all_contrasts),
-            "n_sig_welch_top_fdr05": sum(1 for c in all_contrasts if c.get("sig_welch_fdr05")),
+            "n_sig_welch_top_fdr05": len(welch_hits),
             "n_sig_spearman_dose_fdr05": sum(1 for c in all_contrasts if c.get("sig_spearman_fdr05")),
+            "n_welch_fdr_hits_with_spearman_fdr_lt_005": n_welch_with_spearman,
+            "welch_fdr_hits_spearman_q_range": [
+                float(min(c["q_bh_spearman_dose"] for c in welch_hits)),
+                float(max(c["q_bh_spearman_dose"] for c in welch_hits)),
+            ]
+            if welch_hits
+            else [],
+            "min_p_welch_top": float(min(c["p_welch_top"] for c in all_contrasts)) if all_contrasts else None,
+            "min_q_bh_welch_top": float(min(c["q_bh_welch_top"] for c in all_contrasts)) if all_contrasts else None,
+            "plate_batch_metadata_in_series_soft": has_plate_meta,
+            "plate_batch_note": (
+                "Per-sample plate or batch identifiers are absent from GSE144775_series_metadata.txt "
+                "(series-level SOFT header only; filtered count matrix column names encode "
+                "<CHEMICAL>_<CONC>_<ID>, with n = 31-33 pooled DMSO controls per day including trace "
+                "vehicle labels). Accordingly, a per-plate DMSO check cannot be performed from the "
+                "archived matrix alone; contrasts use unblocked Welch t-tests on log2(CPM + 1) rather "
+                "than negative-binomial empirical-Bayes count models, and Spearman correlations pool "
+                "zero-dose DMSO replicates. PFOA top tested concentration decreases from 100 uM (D1, D4) "
+                "to 50 uM (D10) and 20 uM (D14) (PFOS capped at 20 uM across D1-D14), reflecting "
+                "cytotoxicity attenuation at prolonged exposure in Rowan-Carroll et al. (2021). "
+                "None of the top-concentration Welch FDR < 0.05 contrasts exhibited a concomitant "
+                "monotonic Spearman dose trend at FDR < 0.05."
+            ),
             "significant_contrasts": sig_hits,
             "all_contrasts": all_contrasts,
             "note": (
                 "PFKFB3, HK2, SLC16A1, HDAC1, HDAC3, and THRA are absent from the filtered "
                 "BioSpyder S1500+ probe list in GSE144775; 10 of 16 preregistered genes "
-                "(including LDHA, EP300, AHR, ARNT, HIF1A, ESR1, ESR2, AR, PPARG, THRB) are quantified directly."
+                "(including LDHA, EP300, AHR, ARNT, HIF1A, ESR1, ESR2, AR, PPARG, THRB) are quantified directly. "
+                "All p- and q-values are stored as unrounded IEEE-754 scientific floats (never truncated to 0.0)."
             ),
         },
     }

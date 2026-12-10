@@ -23,7 +23,7 @@ from exposome_mixtures.bioassays.ingest import (
     stream_download,
 )
 from exposome_mixtures.bioassays.toxcast import run_toxcast_extraction
-from exposome_mixtures.io_provenance import sha256_file, utc_now_iso, write_json_strict
+from exposome_mixtures.io_provenance import read_json_strict, sha256_file, utc_now_iso, write_json_strict
 
 
 def ensure_downloads(
@@ -134,6 +134,18 @@ def main() -> int:
         default=None,
         help="Override number of CTD degree-preserving permutations (default: 10000 from YAML).",
     )
+    parser.add_argument(
+        "--burn-in-sweeps",
+        type=int,
+        default=400,
+        help="Curveball MCMC burn-in sweeps before sampling (default: 400; >=300k accepted trades).",
+    )
+    parser.add_argument(
+        "--thin-sweeps",
+        type=int,
+        default=2,
+        help="Curveball MCMC thinning sweeps per retained permutation draw (default: 2).",
+    )
     args = parser.parse_args()
 
     repo_root = args.repo_root.resolve()
@@ -149,19 +161,31 @@ def main() -> int:
     exp2_started_utc = utc_now_iso()
     dl_records = ensure_downloads(repo_root, chemicals_cfg, pathways_cfg, skip_download=args.skip_download)
 
-    # Seal SHA-256 manifest of all raw EXP-2 files
+    # Preserve existing sealed raw EXP-2 manifest on --skip-download (verifying sizes & hashes read-only)
     manifest_path = curated_dir / "manifest_raw_exp2_sha256.json"
-    manifest = seal_raw_exp2_manifest(
-        raw_dir,
-        manifest_path,
-        repo_root=repo_root,
-        records_by_rel=dl_records,
-    )
-    print(
-        f"[EXP-2] Raw manifest sealed: {manifest['file_count']} files, "
-        f"{manifest['total_bytes']:,} B, merkle={manifest['catalog_merkle_sha256'][:16]}...",
-        flush=True,
-    )
+    if args.skip_download and manifest_path.is_file():
+        manifest = read_json_strict(manifest_path)
+        for entry in manifest["files"]:
+            fp = repo_root / entry["relative_path"]
+            if not fp.is_file() or fp.stat().st_size != entry["bytes"] or sha256_file(fp) != entry["sha256"]:
+                raise RuntimeError(f"Cached raw EXP-2 integrity mismatch: {entry['relative_path']}")
+        print(
+            f"[EXP-2] Verified existing raw manifest (preserved unchanged): {manifest['file_count']} files, "
+            f"{manifest['total_bytes']:,} B, merkle={manifest['catalog_merkle_sha256'][:16]}...",
+            flush=True,
+        )
+    else:
+        manifest = seal_raw_exp2_manifest(
+            raw_dir,
+            manifest_path,
+            repo_root=repo_root,
+            records_by_rel=dl_records,
+        )
+        print(
+            f"[EXP-2] Raw manifest sealed: {manifest['file_count']} files, "
+            f"{manifest['total_bytes']:,} B, merkle={manifest['catalog_merkle_sha256'][:16]}...",
+            flush=True,
+        )
 
     # 1) ToxCast/Tox21 invitrodb v4.3 + cytotoxicity burst Z >= 3 + NTP ICE concordance
     toxcast_csv = curated_dir / "toxcast_v43_selective_ac50.csv"
@@ -173,11 +197,17 @@ def main() -> int:
         out_csv=toxcast_csv,
     )
     bf = toxcast_res["burst_filter_impact"]
+    sqa = toxcast_res["selectivity_quality_audit"]
+    cyto_a = sqa["cytotoxicity_default_1000_um_audit"]
+    sp_a = sqa["species_audit"]
     print(
         f"  OK ToxCast: {bf['unique_chem_assay_pairs_tested']} pairs tested | "
         f"{bf['active_raw_hitc90']} raw active (hitc>=0.90) -> "
         f"{bf['selective_z3_primary']} selective (Z>=3 & AC50<LB), "
-        f"{bf['burst_artifacts_removed']} ({bf['pct_raw_hits_removed_by_burst_filter']}%) burst removed",
+        f"{bf['burst_artifacts_removed']} ({bf['pct_raw_hits_removed_by_burst_filter']}%) burst removed | "
+        f"human={sp_a['n_selective_human']}/{bf['selective_z3_primary']}, "
+        f"nhit<3={cyto_a['cytotox_nhit_lt_3']['n_selective_hits']}, "
+        f"lb==1000={cyto_a['cytotox_lower_bound_eq_1000_um']['n_selective_hits']}",
         flush=True,
     )
 
@@ -191,13 +221,18 @@ def main() -> int:
         out_csv=ctd_csv,
         seed=SEED,
         n_permutations=args.n_permutations,
+        burn_in_sweeps=args.burn_in_sweeps,
+        thin_sweeps=args.thin_sweeps,
     )
     uc = ctd_res["universe_counts"]
     pb = ctd_res["publication_bias_contrast"]
+    pdg = ctd_res["permutation_diagnostics"]
     print(
         f"  OK CTD: {uc['panel_chemicals_matched']}/{uc['panel_chemicals_total']} panel chems | "
         f"{uc['unique_chemicals_in_bipartite_graph']:,} chems x {uc['unique_human_genes_in_bipartite_graph']:,} genes "
         f"({uc['unique_binary_chemical_gene_edges']:,} edges) | "
+        f"burn_in_trades={pdg['accepted_burn_in_trades']:,}, ESS={pdg['ess']} "
+        f"(r1={pdg['lag1_autocorr']}, r10={pdg['lag10_autocorr']}) | "
         f"FDR<0.05 (80 tests): naive_hypergeom={pb['sig_naive_hypergeom_fdr05']} vs "
         f"deg_preserving_perm={pb['sig_degree_preserving_perm_fdr05']}",
         flush=True,

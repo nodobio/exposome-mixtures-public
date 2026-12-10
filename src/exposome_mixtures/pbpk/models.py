@@ -32,7 +32,19 @@ REF_HEP_CELLS_PER_G = 110.0  # million hepatocytes / g liver
 REF_LIVER_FRAC_BW = 0.0245  # ~1.715 kg liver at 70 kg
 REF_LIVER_PLASMA_FLOW_L_H = 54.0  # total portal + arterial plasma flow (L/h) at 70 kg
 REF_GFR_L_H = 7.2  # ~120 mL/min at 70 kg
+REF_BSA_M2 = 1.73  # standard indexing body surface area (m^2)
 FUP_LOQ_FLOOR = 0.005  # Pearce et al. 2017 standard default when measured f_up == 0
+FUP_MIN_POSITIVE_HTTK = 1.0e-4  # httk >= 2.0 minimum.funbound.plasma floor for sub-LOQ medians
+
+
+def dubois_bsa_m2(weight_kg: np.ndarray | float, height_cm: np.ndarray | float) -> np.ndarray:
+    """Estimate adult body surface area (m^2) via Du Bois & Du Bois (1916); default 1.73."""
+    wt = np.asarray(weight_kg, dtype=float)
+    ht = np.asarray(height_cm, dtype=float)
+    ok = np.isfinite(wt) & (wt > 25.0) & np.isfinite(ht) & (ht > 120.0)
+    wt_s = np.where(ok, wt, 70.0)
+    ht_s = np.where(ok, ht, 170.0)
+    return np.where(ok, 0.007184 * (wt_s ** 0.425) * (ht_s ** 0.725), REF_BSA_M2)
 
 
 def estimate_ce_24h_g_day(
@@ -41,13 +53,13 @@ def estimate_ce_24h_g_day(
     weight_kg: np.ndarray,
     height_cm: np.ndarray,
 ) -> np.ndarray:
-    """Individualized 24-hour urinary creatinine excretion (g/day; Mage/Cockcroft-Gault).
+    """Individualized 24-hour urinary creatinine excretion (g/day; race-free Mage/Kawasaki).
 
     Combines sex, age, and lean-body scaling; clipped to physiological adult range
     [0.4, 3.2] g/day to guard against extreme anthropometric outliers.
     """
     age = np.where(np.isfinite(age_yr), age_yr, 48.0)
-    wt = np.where(np.isfinite(weight_kg) & (weight_kg > 25.0), weight_kg, 75.0)
+    wt = np.where(np.isfinite(weight_kg) & (weight_kg > 25.0), weight_kg, 78.0)
     ht = np.where(np.isfinite(height_cm) & (height_cm > 120.0), height_cm, 168.0)
     fem = np.where(np.isfinite(sex_female), sex_female, 0.5) >= 0.5
 
@@ -133,19 +145,29 @@ def httk_3compartmentss_css(
     clint_ul_min_10e6: float,
     *,
     bw_kg: np.ndarray | float = REF_BW_KG,
+    height_cm: np.ndarray | float | None = None,
     egfr_ml_min: np.ndarray | float | None = None,
+    deindex_egfr_bsa: bool = False,
     f_abs: float = 1.0,
+    f_gut: float = 1.0,
     r_bp: float = 1.0,
     apply_fup_floor: bool = True,
+    min_positive_fup: float | None = None,
 ) -> dict[str, np.ndarray]:
     """Analytical US EPA httk 3-compartment steady-state model (Pearce et al. 2017).
 
     Returns total plasma Css (uM), unbound plasma Css_free (uM), hepatic/renal
-    clearances (L/h), and hepatic first-pass fraction F_h.
+    clearances (L/h), and hepatic first-pass fraction F_h. When ``r_bp == 1.0``,
+    ``f_up`` cancels identically out of ``Css_free = dose_rate / (CL_int + GFR)``.
     """
     edi = np.asarray(edi_mg_kg_d, dtype=float)
     bw = np.asarray(bw_kg, dtype=float)
-    fup_eff = FUP_LOQ_FLOOR if (apply_fup_floor and f_up <= 0.0) else max(float(f_up), 1e-9)
+    if apply_fup_floor and f_up <= 0.0:
+        fup_eff = FUP_LOQ_FLOOR
+    elif apply_fup_floor and min_positive_fup is not None:
+        fup_eff = max(float(f_up), float(min_positive_fup))
+    else:
+        fup_eff = max(float(f_up), 1e-9)
 
     scale = np.maximum(bw / REF_BW_KG, 0.25)
     q_liv = REF_LIVER_PLASMA_FLOW_L_H * (scale ** 0.75)  # L plasma / h
@@ -159,12 +181,13 @@ def httk_3compartmentss_css(
         gfr_l_h = REF_GFR_L_H * (scale ** 0.75)
     else:
         g_arr = np.asarray(egfr_ml_min, dtype=float)
-        gfr_l_h = np.where(np.isfinite(g_arr) & (g_arr > 5.0), g_arr * 0.06, REF_GFR_L_H * (scale ** 0.75))
+        bsa_ratio = dubois_bsa_m2(bw, height_cm) / REF_BSA_M2 if (deindex_egfr_bsa and height_cm is not None) else 1.0
+        gfr_l_h = np.where(np.isfinite(g_arr) & (g_arr > 5.0), g_arr * bsa_ratio * 0.06, REF_GFR_L_H * (scale ** 0.75))
 
     cl_ren = gfr_l_h * fup_eff
     cl_tot = np.maximum(cl_hep + cl_ren, 1e-12)
 
-    dose_rate_mg_h = edi * bw * f_abs / 24.0
+    dose_rate_mg_h = edi * bw * f_abs * f_gut / 24.0
     css_mg_l = (dose_rate_mg_h * f_hep) / cl_tot
     css_total_um = (css_mg_l / mw) * 1000.0
     css_free_um = css_total_um * fup_eff
@@ -205,6 +228,75 @@ def armitage_free_fraction_invitro(
     sorp_pl = (10.0 ** np.clip(log_kpl, -9.0, -2.5)) * area_to_vol_m
     denom = 1.0 + v_alb_frac * kalb + v_lip_frac * (0.1 * kow) + sorp_pl
     return float(np.clip(1.0 / denom, 0.01, 1.0))
+
+
+def _parse_lowest_pka(pka_raw: Any) -> float | None:
+    if pka_raw is None:
+        return None
+    s = str(pka_raw).strip()
+    if not s or s.lower() in {"nan", "none", "na"}:
+        return None
+    vals: list[float] = []
+    for tok in s.replace(";", ",").split(","):
+        tok = tok.strip()
+        if not tok:
+            continue
+        try:
+            v = float(tok)
+            if np.isfinite(v):
+                vals.append(v)
+        except ValueError:
+            continue
+    return min(vals) if vals else None
+
+
+def armitage_free_fraction_ionized_tox21(
+    logp: float,
+    pka_donor: Any = None,
+    *,
+    ph: float = 7.4,
+    fbs_frac: float = 0.02,
+    albumin_g_l_fbs: float = 24.0,
+    lipid_frac_fbs: float = 0.001,
+    well_vol_ul: float = 5.0,
+    plastic_area_mm2: float = 20.0,
+    human_fup: float | None = None,
+) -> float:
+    """Ionization-aware (logD_7.4) Tox21 1,536-well (5 uL, 2% FBS) free-medium screening factor.
+
+    Uses Henderson-Hasselbalch ``logD_7.4`` for acidic ionogenic compounds (e.g., PFAS, MEHP,
+    2,4-D) in storage-lipid and polystyrene well-wall sorption, retains empirical albumin
+    affinity for strongly ionized anions (anchoring to measured human plasma ``f_up`` scaled
+    to assay albumin when available, since anionic PFAS bind albumin site-specifically), and
+    applies 1,536-well surface-to-volume ratio (``A/V = 4,000 m^-1``).
+    """
+    lp = float(np.clip(logp, -3.0, 8.0))
+    pka = _parse_lowest_pka(pka_donor)
+    if pka is not None:
+        delta = float(np.clip(ph - pka, -20.0, 20.0))
+        f_ion = 1.0 / (1.0 + 10.0 ** (-delta))
+        logd = float(np.clip(lp - np.log10(1.0 + 10.0 ** delta), -4.0, 8.0))
+    else:
+        f_ion = 0.0
+        logd = lp
+
+    dow = 10.0 ** logd
+    v_alb_frac = fbs_frac * (albumin_g_l_fbs / 1360.0)
+    v_lip_frac = fbs_frac * lipid_frac_fbs
+
+    if f_ion >= 0.5 and human_fup is not None and np.isfinite(human_fup) and 0.0 < human_fup < 0.99:
+        # Scale measured human plasma albumin binding (42 g/L plasma) to assay-well FBS albumin
+        c_alb_assay_g_l = fbs_frac * albumin_g_l_fbs
+        alb_term = ((1.0 - human_fup) / max(human_fup, FUP_MIN_POSITIVE_HTTK)) * (c_alb_assay_g_l / 42.0)
+    else:
+        log_kalb = float(np.clip(0.71 * logd + 0.42, -1.0, 5.5))
+        alb_term = v_alb_frac * (10.0 ** log_kalb)
+
+    log_kpl = float(np.clip(0.97 * logd - 6.94, -9.0, -2.5))
+    area_to_vol_m = (plastic_area_mm2 * 1e-6) / (well_vol_ul * 1e-9)
+    sorp_pl = (10.0 ** log_kpl) * area_to_vol_m
+    denom = 1.0 + alb_term + v_lip_frac * (0.1 * dow) + sorp_pl
+    return float(np.clip(1.0 / denom, 0.005, 1.0))
 
 
 @dataclass(frozen=True)

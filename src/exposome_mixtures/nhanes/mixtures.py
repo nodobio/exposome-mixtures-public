@@ -42,6 +42,7 @@ from exposome_mixtures.nhanes.survey_stats import (
 def build_covariate_matrix(
     df: pd.DataFrame,
     *,
+    mode: str = "full",
     include_bmi: bool = True,
     include_egfr: bool = True,
     include_log_ucr: bool = False,
@@ -53,9 +54,23 @@ def build_covariate_matrix(
 ) -> tuple[np.ndarray, list[str], dict[str, float]]:
     """Build covariate design matrix (excluding intercept) with optional frozen medians.
 
+    Modes:
+      - ``"full"`` (default): 18-covariate prespecified specification (when BMI and eGFR
+        are included, excluding ``log_ucr`` and cycle dummies).
+      - ``"parsimonious"``: 9-covariate reduced-df specification (``age_z``, ``age_rcs``,
+        ``sex_female``, collapsed race/ethnicity [Hispanic, Non-Hispanic Black, Other/Asian
+        vs. Non-Hispanic White], ``pir_z``, ``log2_cot_z``, and optional ``bmi_z``).
+      - ``"categorical"``: replaces linear ``educ_c`` with 4 indicator dummies (ref=3,
+        high-school/GED), adds ``smoke_former`` / ``smoke_current`` (ref=0, never), and
+        replaces binary ``alcohol_any`` with 3-level ``alcohol_mod`` / ``alcohol_heavy``
+        (ref=0, none).
+
     Reference categories: Non-Hispanic White (RIDRETH3 == 3), male (sex_female == 0).
     Age uses a linear + restricted-style truncated cubic spline basis (k=3 knots).
     """
+    if mode not in {"full", "parsimonious", "categorical"}:
+        raise ValueError(f"Unsupported covariate mode: {mode!r}")
+
     n = len(df)
     used_medians: dict[str, float] = {} if impute_medians is None else dict(impute_medians)
 
@@ -83,41 +98,86 @@ def build_covariate_matrix(
     names: list[str] = ["age_z", "age_rcs", "sex_female"]
 
     race_raw = pd.to_numeric(df["race_eth"], errors="coerce").to_numpy(dtype=float) if "race_eth" in df.columns else np.full(n, 3.0)
-    for rl in race_levels:
-        cols.append((race_raw == rl).astype(float))
-        names.append(f"race_{rl}")
+    if mode == "parsimonious":
+        cols.extend(
+            [
+                np.isin(race_raw, [1.0, 2.0]).astype(float),
+                (race_raw == 4.0).astype(float),
+                np.isin(race_raw, [6.0, 7.0]).astype(float),
+                (_get_num("pir", 2.5) - 2.5) / 1.5,
+                (_get_num("log2_cotinine", -4.0) + 3.0) / 4.0,
+            ]
+        )
+        names.extend(
+            [
+                "race_hispanic",
+                "race_black",
+                "race_other_asian",
+                "pir_z",
+                "log2_cot_z",
+            ]
+        )
+        if include_bmi:
+            cols.append((_get_num("bmi", 28.0) - 28.0) / 6.0)
+            names.append("bmi_z")
+    else:
+        for rl in race_levels:
+            cols.append((race_raw == rl).astype(float))
+            names.append(f"race_{rl}")
 
-    cols.extend(
-        [
-            (_get_num("pir", 2.5) - 2.5) / 1.5,
-            (_get_num("educ_cat", 4.0) - 3.0),
-            (_get_num("log2_cotinine", -4.0) + 3.0) / 4.0,
-            _get_num("alcohol_any_12m", 1.0),
-            (_get_num("log1p_met_min_wk", 6.0) - 6.0) / 3.0,
-            (_get_num("kcal_day", 2000.0) - 2000.0) / 800.0,
-            (_get_num("fasting_hr", 8.0) - 8.0) / 6.0,
-            (_get_num("exam_season", 1.0) == 2.0).astype(float),
-        ]
-    )
-    names.extend(
-        [
-            "pir_z",
-            "educ_c",
-            "log2_cot_z",
-            "alcohol_any",
-            "met_z",
-            "kcal_z",
-            "fast_hr_z",
-            "season_may_oct",
-        ]
-    )
+        cols.append((_get_num("pir", 2.5) - 2.5) / 1.5)
+        names.append("pir_z")
 
-    if include_bmi:
-        cols.append((_get_num("bmi", 28.0) - 28.0) / 6.0)
-        names.append("bmi_z")
-    if include_egfr:
-        cols.append((_get_num("egfr", 95.0) - 95.0) / 20.0)
-        names.append("egfr_z")
+        if mode == "full":
+            cols.extend(
+                [
+                    (_get_num("educ_cat", 4.0) - 3.0),
+                    (_get_num("log2_cotinine", -4.0) + 3.0) / 4.0,
+                    _get_num("alcohol_any_12m", 1.0),
+                ]
+            )
+            names.extend(["educ_c", "log2_cot_z", "alcohol_any"])
+        else:
+            educ_raw = np.rint(_get_num("educ_cat", 3.0))
+            for el in (1, 2, 4, 5):
+                cols.append((educ_raw == el).astype(float))
+                names.append(f"educ_{el}")
+            cols.append((_get_num("log2_cotinine", -4.0) + 3.0) / 4.0)
+            names.append("log2_cot_z")
+            smoke_raw = np.rint(_get_num("smoking_status", 0.0))
+            cols.extend(
+                [
+                    (smoke_raw == 1.0).astype(float),
+                    (smoke_raw == 2.0).astype(float),
+                ]
+            )
+            names.extend(["smoke_former", "smoke_current"])
+            alc3_raw = np.rint(_get_num("alcohol_cat_3", 1.0))
+            cols.extend(
+                [
+                    (alc3_raw == 1.0).astype(float),
+                    (alc3_raw == 2.0).astype(float),
+                ]
+            )
+            names.extend(["alcohol_mod", "alcohol_heavy"])
+
+        cols.extend(
+            [
+                (_get_num("log1p_met_min_wk", 6.0) - 6.0) / 3.0,
+                (_get_num("kcal_day", 2000.0) - 2000.0) / 800.0,
+                (_get_num("fasting_hr", 8.0) - 8.0) / 6.0,
+                (_get_num("exam_season", 1.0) == 2.0).astype(float),
+            ]
+        )
+        names.extend(["met_z", "kcal_z", "fast_hr_z", "season_may_oct"])
+
+        if include_bmi:
+            cols.append((_get_num("bmi", 28.0) - 28.0) / 6.0)
+            names.append("bmi_z")
+        if include_egfr:
+            cols.append((_get_num("egfr", 95.0) - 95.0) / 20.0)
+            names.append("egfr_z")
+
     if include_log_ucr:
         cols.append(_get_num("log_ucr", 4.5) - 4.5)
         names.append("log_ucr_c")
@@ -130,14 +190,103 @@ def build_covariate_matrix(
     return np.column_stack(cols), names, used_medians
 
 
+DEFAULT_AUDIT_COVARIATES: tuple[str, ...] = (
+    "age",
+    "sex_female",
+    "race_eth",
+    "pir",
+    "educ_cat",
+    "log2_cotinine",
+    "smoking_status",
+    "alcohol_any_12m",
+    "alcohol_cat_3",
+    "log1p_met_min_wk",
+    "kcal_day",
+    "fasting_hr",
+    "exam_season",
+    "bmi",
+    "height_cm",
+    "weight_kg",
+    "egfr",
+    "ucr_mg_dl",
+)
+
+
+def summarize_covariate_missingness(
+    df: pd.DataFrame,
+    domain: np.ndarray,
+    cols: tuple[str, ...] | list[str] = DEFAULT_AUDIT_COVARIATES,
+) -> dict[str, dict[str, float | int]]:
+    """Return unweighted missing counts and percentages for covariates inside ``domain``."""
+    dom = np.asarray(domain, dtype=bool)
+    n_dom = int(np.sum(dom))
+    summary: dict[str, dict[str, float | int]] = {}
+    for col in cols:
+        if col in df.columns:
+            arr = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)[dom]
+            n_miss = int(np.sum(~np.isfinite(arr)))
+        else:
+            n_miss = n_dom
+        summary[col] = {
+            "n_domain": n_dom,
+            "n_missing": n_miss,
+            "pct_missing": round(100.0 * n_miss / max(n_dom, 1), 3),
+        }
+    return summary
+
+
+def summarize_quartile_bins(
+    qmat: np.ndarray,
+    chem_names: list[str],
+    domain: np.ndarray,
+    *,
+    q: int = 4,
+) -> dict[str, dict[str, int]]:
+    """Count integer quantile bin occupancy ``Q0..Q{q-1}`` per chemical inside ``domain``."""
+    dom = np.asarray(domain, dtype=bool)
+    out: dict[str, dict[str, int]] = {}
+    for j, nm in enumerate(chem_names):
+        vals = qmat[dom, j]
+        fin = vals[np.isfinite(vals)]
+        entry = {f"Q{k}": int(np.sum(fin == float(k))) for k in range(q)}
+        entry["n"] = int(len(fin))
+        out[nm] = entry
+    return out
+
+
+def _drop_constant_columns(
+    cov_x: np.ndarray,
+    in_dom: np.ndarray,
+    cov_names: list[str] | None = None,
+) -> tuple[np.ndarray, list[str], list[str]]:
+    """Drop zero-variance covariate columns inside ``in_dom`` to avoid collinearity."""
+    k_cov = cov_x.shape[1]
+    all_names = list(cov_names) if (cov_names is not None and len(cov_names) == k_cov) else [f"cov_{i}" for i in range(k_cov)]
+    if not np.any(in_dom) or k_cov == 0:
+        return cov_x, all_names, []
+    keep_idx: list[int] = []
+    dropped: list[str] = []
+    sub = cov_x[in_dom]
+    for j in range(k_cov):
+        if float(np.ptp(sub[:, j])) > 1e-12:
+            keep_idx.append(j)
+        else:
+            dropped.append(all_names[j])
+    active_x = cov_x[:, keep_idx] if keep_idx else np.empty((cov_x.shape[0], 0), dtype=float)
+    active_names = [all_names[j] for j in keep_idx]
+    return active_x, active_names, dropped
+
+
 def fit_obrien_creatinine_model(
     df: pd.DataFrame,
     domain: np.ndarray,
     weights: np.ndarray,
+    *,
+    include_bmi: bool = True,
 ) -> dict[str, Any]:
     """Fit O'Brien et al. (2016, EHP) WLS model for log(urinary creatinine).
 
-    Predictors: age, sex, race/ethnicity indicators, BMI, height, and eGFR.
+    Predictors: age, sex, race/ethnicity indicators, optional BMI, height, and eGFR.
     """
     y = pd.to_numeric(df["log_ucr"], errors="coerce").to_numpy(dtype=float)
     age = pd.to_numeric(df["age"], errors="coerce").to_numpy(dtype=float)
@@ -153,14 +302,20 @@ def fit_obrien_creatinine_model(
         np.ones(len(df)),
         (age - 50.0) / 15.0,
         sex,
-        (bmi - 28.0) / 6.0,
-        (ht - 168.0) / 10.0,
-        (egfr - 95.0) / 20.0,
-    ] + [(race == rl).astype(float) for rl in race_levels]
-    x = np.column_stack(x_cols)
-    names = ["intercept", "age_z", "sex_female", "bmi_z", "height_z", "egfr_z"] + [
-        f"race_{rl}" for rl in race_levels
     ]
+    names = ["intercept", "age_z", "sex_female"]
+    if include_bmi:
+        x_cols.append((bmi - 28.0) / 6.0)
+        names.append("bmi_z")
+    x_cols.extend(
+        [
+            (ht - 168.0) / 10.0,
+            (egfr - 95.0) / 20.0,
+        ]
+        + [(race == rl).astype(float) for rl in race_levels]
+    )
+    names.extend(["height_z", "egfr_z"] + [f"race_{rl}" for rl in race_levels])
+    x = np.column_stack(x_cols)
     ok = domain & (wt > 0) & np.isfinite(y) & np.all(np.isfinite(x), axis=1)
     ws = wt[ok] / float(np.mean(wt[ok]))
     xtw = x[ok].T * ws[None, :]
@@ -171,6 +326,7 @@ def fit_obrien_creatinine_model(
     return {
         "names": names,
         "coef": [float(c) for c in beta],
+        "include_bmi": bool(include_bmi),
         "r2_weighted": float(r2),
         "n_fit": int(np.sum(ok)),
         "race_levels": list(race_levels),
@@ -195,21 +351,32 @@ def apply_obrien_standardization(
     egfr = pd.to_numeric(df["egfr"], errors="coerce").to_numpy(dtype=float)
     ucr = pd.to_numeric(df["ucr_mg_dl"], errors="coerce").to_numpy(dtype=float)
 
+    include_bmi = bool(model.get("include_bmi", "bmi_z" in model.get("names", ())))
     race_levels = model["race_levels"]
     x_cols = [
         np.ones(len(df)),
         (np.where(np.isfinite(age), age, 50.0) - 50.0) / 15.0,
         np.where(np.isfinite(sex), sex, 0.5),
-        (np.where(np.isfinite(bmi), bmi, 28.0) - 28.0) / 6.0,
-        (np.where(np.isfinite(ht), ht, 168.0) - 168.0) / 10.0,
-        (np.where(np.isfinite(egfr), egfr, 95.0) - 95.0) / 20.0,
-    ] + [(race == rl).astype(float) for rl in race_levels]
+    ]
+    if include_bmi:
+        x_cols.append((np.where(np.isfinite(bmi), bmi, 28.0) - 28.0) / 6.0)
+    x_cols.extend(
+        [
+            (np.where(np.isfinite(ht), ht, 168.0) - 168.0) / 10.0,
+            (np.where(np.isfinite(egfr), egfr, 95.0) - 95.0) / 20.0,
+        ]
+        + [(race == rl).astype(float) for rl in race_levels]
+    )
     x = np.column_stack(x_cols)
     beta = np.asarray(model["coef"], dtype=float)
     cr_hat = np.exp(np.clip(x @ beta, 2.0, 6.5))
     ratio = np.where(np.isfinite(ucr) & (ucr > 0), cr_hat / ucr, np.nan)
-    out["obrien_cr_hat"] = cr_hat
-    out["obrien_ratio"] = ratio
+    if suffix == "__obrien":
+        out["obrien_cr_hat"] = cr_hat
+        out["obrien_ratio"] = ratio
+    else:
+        out[f"obrien_cr_hat{suffix}"] = cr_hat
+        out[f"obrien_ratio{suffix}"] = ratio
     for col in urine_cols:
         if col in out.columns:
             vals = pd.to_numeric(out[col], errors="coerce").to_numpy(dtype=float)
@@ -241,7 +408,11 @@ def digitize_quantiles(
     chem_cols: list[str],
     cutpoints: dict[str, list[float]],
 ) -> np.ndarray:
-    """Assign integer quantile codes 0..(q-1) using frozen cutpoints."""
+    """Assign integer quantile codes 0..(q-1) using right-closed intervals (-inf, e_k].
+
+    Uses ``side="left"`` (equivalent to R ``cut(..., right=TRUE, include.lowest=TRUE)``)
+    so lower-tail ``<LOD`` point masses equal to the first quartile edge remain in ``Q0``.
+    """
     n = len(df)
     p = len(chem_cols)
     qmat = np.full((n, p), np.nan, dtype=float)
@@ -249,7 +420,7 @@ def digitize_quantiles(
         vals = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
         edges = np.asarray(cutpoints[col], dtype=float)
         ok = np.isfinite(vals)
-        qmat[ok, j] = np.searchsorted(edges, vals[ok], side="right").astype(float)
+        qmat[ok, j] = np.searchsorted(edges, vals[ok], side="left").astype(float)
     return qmat
 
 
@@ -263,13 +434,24 @@ def fit_qgcomp(
     domain: np.ndarray,
     chem_names: list[str],
     *,
+    cov_names: list[str] | None = None,
     n_boot: int = 500,
     seed: int = 20261208,
 ) -> dict[str, Any]:
     """Fit exact quantile g-computation (Keil et al. 2020) with Taylor + Rao-Wu SE."""
     n, p = qmat.shape
-    design = np.column_stack([np.ones(n), qmat, cov_x])
-    names = ["intercept"] + list(chem_names) + [f"cov_{i}" for i in range(cov_x.shape[1])]
+    in_dom = (
+        domain
+        & (weights > 0)
+        & np.isfinite(strata)
+        & np.isfinite(psu)
+        & np.isfinite(y)
+        & np.all(np.isfinite(qmat), axis=1)
+        & np.all(np.isfinite(cov_x), axis=1)
+    )
+    active_cov, active_cov_names, dropped_cov = _drop_constant_columns(cov_x, in_dom, cov_names=cov_names)
+    design = np.column_stack([np.ones(n), qmat, active_cov])
+    names = ["intercept"] + list(chem_names) + active_cov_names
     res = survey_wls(y, design, weights, strata, psu, domain=domain, names=names)
     b_chem = res.coef[1 : 1 + p]
     cov_chem = res.cov[1 : 1 + p, 1 : 1 + p]
@@ -295,17 +477,11 @@ def fit_qgcomp(
     }
 
     # Rao-Wu stratified PSU bootstrap
-    in_dom = (
-        domain
-        & (weights > 0)
-        & np.isfinite(strata)
-        & np.isfinite(psu)
-        & np.isfinite(y)
-        & np.all(np.isfinite(design), axis=1)
-    )
     se_boot = se_taylor
     boot_ci = [psi - tc * se_taylor, psi + tc * se_taylor]
+    boot_ci_t_df = [psi - tc * se_taylor, psi + tc * se_taylor]
     p_boot = p_tay
+    p_boot_percentile = p_tay
     if n_boot > 0:
         rng = np.random.default_rng(seed)
         rep_w = rao_wu_bootstrap_weights(strata, psu, weights, n_boot, rng)
@@ -334,8 +510,12 @@ def fit_qgcomp(
         if len(fin) >= 20:
             se_boot = float(np.std(fin, ddof=1))
             boot_ci = [float(np.percentile(fin, 2.5)), float(np.percentile(fin, 97.5))]
+            boot_ci_t_df = [psi - tc * se_boot, psi + tc * se_boot]
             p_boot = float(2.0 * stats.t.sf(abs(psi / max(se_boot, 1e-30)), df=res.df))
+            tail_min = min(int(np.sum(fin <= 0.0)), int(np.sum(fin >= 0.0)))
+            p_boot_percentile = float(min(1.0, 2.0 * (1 + tail_min) / (len(fin) + 1)))
 
+    k_params_total = int(design.shape[1])
     return {
         "psi": psi,
         "se_taylor": se_taylor,
@@ -344,9 +524,17 @@ def fit_qgcomp(
         "p_taylor": p_tay,
         "se_boot": se_boot,
         "ci95_boot": boot_ci,
+        "ci95_boot_t_df": boot_ci_t_df,
         "p_boot": p_boot,
+        "p_boot_percentile": p_boot_percentile,
+        "boot_ci_note": "ci95_boot and p_boot_percentile use empirical Rao-Wu bootstrap percentiles; ci95_boot_t_df and p_boot pair se_boot with a design-df t distribution.",
         "n_boot": int(n_boot),
         "df": int(res.df),
+        "k_params_total": k_params_total,
+        "n_exposures": int(p),
+        "n_covariates_active": int(active_cov.shape[1]),
+        "dropped_constant_covariates": dropped_cov,
+        "k_over_df_ratio": round(float(k_params_total) / max(float(res.df), 1.0), 4),
         "n_domain": int(res.n_domain),
         "pos_psi": pos_psi,
         "neg_psi": neg_psi,
@@ -378,14 +566,23 @@ def eval_frozen_index(
         scale = 1.0
     idx = raw_idx / scale
     n = len(y)
-    design = np.column_stack([np.ones(n), idx, cov_x])
-    res = survey_wls(y, design, weights, strata, psu, domain=domain, names=["intercept", "frozen_index"] + [f"c{i}" for i in range(cov_x.shape[1])])
+    in_dom = (
+        domain
+        & (weights > 0)
+        & np.isfinite(strata)
+        & np.isfinite(psu)
+        & np.isfinite(y)
+        & np.isfinite(idx)
+        & np.all(np.isfinite(cov_x), axis=1)
+    )
+    active_cov, active_cov_names, dropped_cov = _drop_constant_columns(cov_x, in_dom)
+    design = np.column_stack([np.ones(n), idx, active_cov])
+    res = survey_wls(y, design, weights, strata, psu, domain=domain, names=["intercept", "frozen_index"] + active_cov_names)
     # Also compute incremental delta-R2 over covariates-only model
-    design_null = np.column_stack([np.ones(n), cov_x])
-    in_dom = domain & (weights > 0) & np.isfinite(y) & np.all(np.isfinite(design), axis=1)
+    design_null = np.column_stack([np.ones(n), active_cov])
     res_null = survey_wls(y, design_null, weights, strata, psu, domain=in_dom)
     # Out-of-sample raw calibration slope (y on raw_idx + covariates)
-    design_cal = np.column_stack([np.ones(n), raw_idx, cov_x])
+    design_cal = np.column_stack([np.ones(n), raw_idx, active_cov])
     res_cal = survey_wls(y, design_cal, weights, strata, psu, domain=domain)
     return {
         "beta_per_unit": float(res.coef[1]),
@@ -398,6 +595,7 @@ def eval_frozen_index(
         "r2_full": float(res.r2_weighted),
         "r2_cov_only": float(res_null.r2_weighted),
         "delta_r2": float(res.r2_weighted - res_null.r2_weighted),
+        "dropped_constant_covariates": dropped_cov,
         "n_domain": int(res.n_domain),
         "df": int(res.df),
     }
@@ -503,7 +701,7 @@ def fit_wqs_repeated_holdout(
         w_h = w_h / max(float(np.sum(w_h)), 1e-12)
         rh_weights[h] = w_h
 
-        # Evaluate WQS index on held-out 60% validation split (HC1 robust SE)
+        # Evaluate WQS index on held-out 60% validation split (HC0 robust sandwich SE; unscaled White, ignores strata/PSUs)
         wqs_va = qd[va_idx] @ w_h
         x_va = np.column_stack([cd[va_idx], wqs_va])
         y_va = yd[va_idx]
@@ -559,6 +757,7 @@ def fit_ard_gp_kmr(
     family_map: dict[str, str],
     *,
     max_n: int = 800,
+    n_restarts_optimizer: int = 5,
     seed: int = 20261208,
 ) -> dict[str, Any]:
     """Empirical-Bayes Python analog of BKMR using ARD Matern-2.5 Gaussian Process.
@@ -593,12 +792,18 @@ def fit_ard_gp_kmr(
     else:
         x_fit, y_fit = x_std, y_std
 
+    noise_lower = 0.15
     kernel = (
         ConstantKernel(0.25, (1e-3, 10.0))
         * Matern(length_scale=np.full(p, 5.0), length_scale_bounds=(0.5, 1e3), nu=2.5)
-        + WhiteKernel(noise_level=0.85, noise_level_bounds=(0.05, 5.0))
+        + WhiteKernel(noise_level=0.85, noise_level_bounds=(noise_lower, 5.0))
     )
-    gp = GaussianProcessRegressor(kernel=kernel, random_state=seed, n_restarts_optimizer=1, normalize_y=False)
+    gp = GaussianProcessRegressor(
+        kernel=kernel,
+        random_state=seed,
+        n_restarts_optimizer=n_restarts_optimizer,
+        normalize_y=False,
+    )
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ConvergenceWarning)
         gp.fit(x_fit, y_fit)
@@ -651,6 +856,8 @@ def fit_ard_gp_kmr(
         "log_marginal_likelihood": float(gp.log_marginal_likelihood_value_),
         "signal_variance": float(gp.kernel_.k1.k1.constant_value),
         "noise_variance": float(gp.kernel_.k2.noise_level),
+        "n_restarts_optimizer": int(n_restarts_optimizer),
+        "hit_noise_lower_bound": bool(float(gp.kernel_.k2.noise_level) <= noise_lower + 0.005),
         "length_scales": {nm: float(ls[j]) for j, nm in enumerate(chem_names)},
         "normalized_relevance": {nm: float(rel[j]) for j, nm in enumerate(chem_names)},
         "family_relevance": {k: float(v) for k, v in sorted(group_rel.items())},
@@ -727,7 +934,9 @@ def fit_single_chemical_svyglm(
     rows: list[dict[str, Any]] = []
     n = len(y)
     for j, nm in enumerate(chem_names):
-        design = np.column_stack([np.ones(n), log2_chem[:, j], cov_x])
+        in_j = domain & (weights > 0) & np.isfinite(strata) & np.isfinite(psu) & np.isfinite(y) & np.isfinite(log2_chem[:, j]) & np.all(np.isfinite(cov_x), axis=1)
+        active_cov, _, _ = _drop_constant_columns(cov_x, in_j)
+        design = np.column_stack([np.ones(n), log2_chem[:, j], active_cov])
         res = survey_wls(y, design, weights, strata, psu, domain=domain)
         rows.append(
             {
@@ -821,10 +1030,227 @@ def run_censored_mi_qgcomp(
             ok_j = domain & (weights > 0) & np.isfinite(filled)
             edges = weighted_quantile(filled[ok_j], weights[ok_j], [0.25, 0.50, 0.75])
             fin_j = np.isfinite(filled)
-            qmat[fin_j, j] = np.searchsorted(edges, filled[fin_j], side="right").astype(float)
+            qmat[fin_j, j] = np.searchsorted(edges, filled[fin_j], side="left").astype(float)
         fit_m = fit_qgcomp(y, qmat, cov_x, weights, strata, psu, domain, chem_ids, n_boot=0, seed=seed + imp)
         ests.append(fit_m["psi"])
         ses.append(fit_m["se_taylor"])
         df_comp = fit_m["df"]
 
     return rubin_pool(ests, ses, df_complete=df_comp)
+
+
+def run_binary_analyte_models(
+    df: pd.DataFrame,
+    binary_ids: list[str],
+    qmat_core: np.ndarray,
+    core_names: list[str],
+    y: np.ndarray,
+    cov_x: np.ndarray,
+    weights: np.ndarray,
+    strata: np.ndarray,
+    psu: np.ndarray,
+    domain: np.ndarray,
+) -> dict[str, Any]:
+    """Evaluate 30-60% detected analytes as binary detect indicators (above vs. below LOD).
+
+    Returns individual survey-weighted adjusted regressions (with BH-FDR) and a joint
+    core + binary linear mixture index model decomposing ``psi_core27_adj_bin5``,
+    ``psi_bin5``, and ``psi_total32``.
+    """
+    n = len(df)
+    indiv_rows: list[dict[str, Any]] = []
+    bin_cols: list[np.ndarray] = []
+    valid_ids: list[str] = []
+
+    for aid in binary_ids:
+        if aid not in df.columns:
+            continue
+        raw = pd.to_numeric(df[aid], errors="coerce").to_numpy(dtype=float)
+        bl_col = f"{aid}__below_lod"
+        if bl_col in df.columns:
+            bl = pd.to_numeric(df[bl_col], errors="coerce").to_numpy(dtype=float)
+            det = np.where(np.isfinite(raw) & (raw > 0) & np.isfinite(bl), (bl == 0.0).astype(float), np.nan)
+        else:
+            continue
+        ok = (
+            domain
+            & (weights > 0)
+            & np.isfinite(strata)
+            & np.isfinite(psu)
+            & np.isfinite(y)
+            & np.isfinite(det)
+            & np.all(np.isfinite(cov_x), axis=1)
+        )
+        n_ok = int(np.sum(ok))
+        n_det = int(np.sum(det[ok] == 1.0))
+        if n_ok < 30 or n_det == 0 or n_det == n_ok:
+            continue
+        w_ok = weights[ok]
+        active_cov, _, _ = _drop_constant_columns(cov_x, ok)
+        design = np.column_stack([np.ones(n), det, active_cov])
+        res = survey_wls(y, design, weights, strata, psu, domain=domain)
+        indiv_rows.append(
+            {
+                "chemical": aid,
+                "n_domain": int(res.n_domain),
+                "n_detected": n_det,
+                "detection_rate_unweighted": round(float(n_det) / float(n_ok), 4),
+                "detection_rate_weighted": round(float(np.sum(w_ok * det[ok]) / np.sum(w_ok)), 4),
+                "beta_detected_vs_below_lod": float(res.coef[1]),
+                "se": float(res.se[1]),
+                "ci_low": float(res.ci_low[1]),
+                "ci_high": float(res.ci_high[1]),
+                "t": float(res.t_stat[1]),
+                "p": float(res.p_value[1]),
+                "df": int(res.df),
+            }
+        )
+        bin_cols.append(det)
+        valid_ids.append(aid)
+
+    if indiv_rows:
+        q_vals = benjamini_hochberg([r["p"] for r in indiv_rows])
+        for r, qv in zip(indiv_rows, q_vals):
+            r["q_bh"] = float(qv)
+
+    joint_summary: dict[str, Any] = {"available": False}
+    if bin_cols:
+        bin_mat = np.column_stack(bin_cols)
+        p1 = qmat_core.shape[1]
+        p2 = bin_mat.shape[1]
+        ok_j = (
+            domain
+            & (weights > 0)
+            & np.isfinite(strata)
+            & np.isfinite(psu)
+            & np.isfinite(y)
+            & np.all(np.isfinite(qmat_core), axis=1)
+            & np.all(np.isfinite(bin_mat), axis=1)
+            & np.all(np.isfinite(cov_x), axis=1)
+        )
+        active_cov, active_names, dropped = _drop_constant_columns(cov_x, ok_j)
+        design_j = np.column_stack([np.ones(n), qmat_core, bin_mat, active_cov])
+        res_j = survey_wls(
+            y,
+            design_j,
+            weights,
+            strata,
+            psu,
+            domain=domain,
+            names=["intercept"] + list(core_names) + valid_ids + active_names,
+        )
+        tc = float(stats.t.ppf(0.975, df=res_j.df))
+
+        def _contrast(start: int, end: int) -> tuple[float, float, list[float], float]:
+            ones = np.ones(end - start)
+            est = float(np.sum(res_j.coef[start:end]))
+            se = float(np.sqrt(max(float(ones @ res_j.cov[start:end, start:end] @ ones), 1e-30)))
+            pv = float(2.0 * stats.t.sf(abs(est / se), df=res_j.df))
+            return est, se, [est - tc * se, est + tc * se], pv
+
+        psi_c, se_c, ci_c, p_c = _contrast(1, 1 + p1)
+        psi_b, se_b, ci_b, p_b = _contrast(1 + p1, 1 + p1 + p2)
+        psi_t, se_t, ci_t, p_t = _contrast(1, 1 + p1 + p2)
+        k_tot = int(design_j.shape[1])
+        joint_summary = {
+            "available": True,
+            "n_core": int(p1),
+            "n_binary": int(p2),
+            "binary_analytes": valid_ids,
+            "n_domain": int(res_j.n_domain),
+            "df": int(res_j.df),
+            "k_params_total": k_tot,
+            "k_over_df_ratio": round(float(k_tot) / max(float(res_j.df), 1.0), 4),
+            "dropped_constant_covariates": dropped,
+            "psi_core27_adj_bin5": psi_c,
+            "se_core27": se_c,
+            "ci95_core27": ci_c,
+            "p_core27": p_c,
+            "psi_bin5": psi_b,
+            "se_bin5": se_b,
+            "ci95_bin5": ci_b,
+            "p_bin5": p_b,
+            "psi_total32": psi_t,
+            "se_total32": se_t,
+            "ci95_total32": ci_t,
+            "p_total32": p_t,
+            "binary_betas": {nm: float(res_j.coef[1 + p1 + i]) for i, nm in enumerate(valid_ids)},
+        }
+
+    return {
+        "individual_binary_svyglm": indiv_rows,
+        "joint_core_plus_binary": joint_summary,
+    }
+
+
+def run_medication_sensitivities(
+    y: np.ndarray,
+    qmat: np.ndarray,
+    cov_x: np.ndarray,
+    med_flag: np.ndarray,
+    med_name: str,
+    weights: np.ndarray,
+    strata: np.ndarray,
+    psu: np.ndarray,
+    domain: np.ndarray,
+    chem_names: list[str],
+) -> dict[str, Any]:
+    """Run medication-excluded and medication-adjusted qgcomp sensitivity analyses."""
+    flag = np.asarray(med_flag, dtype=float)
+    base_ok = (
+        domain
+        & (weights > 0)
+        & np.isfinite(y)
+        & np.all(np.isfinite(qmat), axis=1)
+        & np.all(np.isfinite(cov_x), axis=1)
+    )
+    known = base_ok & np.isfinite(flag)
+    n_known = int(np.sum(known))
+    if n_known == 0:
+        return {
+            "available": False,
+            "medication_flag": med_name,
+            "note": "Medication indicator unavailable in this NHANES cycle (e.g., drug-name file discontinued).",
+        }
+    n_flagged = int(np.sum(known & (flag == 1.0)))
+    n_unflagged = int(np.sum(known & (flag == 0.0)))
+    w_k = weights[known]
+    prev_w = float(np.sum(w_k * (flag[known] == 1.0)) / max(float(np.sum(w_k)), 1e-12))
+
+    def _compact(fit: dict[str, Any]) -> dict[str, Any]:
+        return {
+            k: fit[k]
+            for k in (
+                "psi",
+                "se_taylor",
+                "ci95_taylor",
+                "t_taylor",
+                "p_taylor",
+                "df",
+                "k_params_total",
+                "k_over_df_ratio",
+                "n_domain",
+                "pos_psi",
+                "neg_psi",
+            )
+        }
+
+    excl = (
+        _compact(fit_qgcomp(y, qmat, cov_x, weights, strata, psu, domain & (flag == 0.0), chem_names, n_boot=0))
+        if n_unflagged >= qmat.shape[1] + 10
+        else {"available": False, "n_unflagged": n_unflagged}
+    )
+    flag_filled = np.where(np.isfinite(flag), flag, 0.0)
+    cov_adj = np.column_stack([cov_x, flag_filled])
+    adj = _compact(fit_qgcomp(y, qmat, cov_adj, weights, strata, psu, known, chem_names, n_boot=0))
+    return {
+        "available": True,
+        "medication_flag": med_name,
+        "n_known": n_known,
+        "n_flagged": n_flagged,
+        "n_unflagged": n_unflagged,
+        "prevalence_unweighted": round(float(n_flagged) / float(n_known), 4),
+        "prevalence_weighted": round(prev_w, 4),
+        "excluded": excl,
+        "adjusted": adj,
+    }

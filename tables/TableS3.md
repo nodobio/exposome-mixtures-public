@@ -1,11 +1,22 @@
-# Table S3. US EPA ToxCast/Tox21 invitrodb v4.3 Bioactivity, Cytotoxicity-Burst Filtering (Z >= 3.0), Per-Axis and Per-Chemical Summaries, and NTP ICE v4.2 Concordance
+# Table S3. US EPA ToxCast/Tox21 invitrodb v4.3 Bioactivity, Cytotoxicity-Burst Filtering (Z >= 3.0), Selectivity Quality Audit (Default 1000 uM, Species, Analytical QC, Replicates, Direction), Per-Axis and Per-Chemical Summaries, and NTP ICE v4.2 Concordance
 
-*Source: results/exp2_toxcast_ctd_convergence.json (invitrodb v4.3, Judson et al. 2016 Z-score filter).*
+*Source: results/exp2_toxcast_ctd_convergence.json (v0.2.0; invitrodb v4.3, Judson et al. 2016 Z-score filter).*
 
 | section | id_or_axis | name_or_label | family_or_genes | casrn_or_assays | n_tested | n_active_raw_hitc90 | n_selective_z3 | n_burst_removed | pct_burst_removed | min_selective_ac50_um | cytotox_lb_or_median_ac50_um | converging_details |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Global_Summary | ALL_AXES | ToxCast invitrodb v4.3 receptor panel | 9_axes_31_tested_of_34 | 150_aeids (global_MAD=0.1752) | 2342 | 532 | 301 | 231 | 43.42 | NOT_AVAILABLE | NOT_AVAILABLE | canonical: 212->120 (92 burst); hitc>=0.50: 603 |
 | ICE_v42_Concordance | CROSS_VERSION | NTP/NICEATM ICE invitroDB v4.2 overlap | 34_panel_chemicals | records=133680 | 1748 | 468 | 449 | NOT_AVAILABLE | agree=98.91% | kappa=0.9719 | rho=0.9782 | r=0.9816; MAD=0.0000; n_AC50=449; TP=449,FP=19,FN=0,TN=1280 |
+| Selectivity_Quality_Audit | ice_v42_flags | Primary rule vs. secondary ICE v4.2 flags <= 2 | all_families | max_flag_obs=2 | 2342 | 532 | 301 | 231 | 100.00 | NOT_AVAILABLE | NOT_AVAILABLE | dist_sel={'0': 260, '1': 36, '2': 4, 'unmatched': 1}; unmatched=1 defaults to 0 (301==301); primary applies NO quality-flag filter (v4.3 mc6 absent in PubChem summary) |
+| Selectivity_Quality_Audit | cytotox_nhit_lt_3 | Default 1,000 uM cytotox subset: nhit < 3 | 13/31_chems | 12_chems_selective | NOT_AVAILABLE | NOT_AVAILABLE | 109 | NOT_AVAILABLE | 36.21 | NOT_AVAILABLE | 1000.0000 | chems=2,4-D,3-PBA,ACE,ATZ,BP-3,BPS,DEP,IMI,MBP,MBzP,MePB,PFHxS,TCPy; PFHxS cytotox 0/16 |
+| Selectivity_Quality_Audit | cytotox_nhit_3_or_4_lt5pct | Default 1,000 uM cytotox subset: nhit in {3,4} & <5% | 5/31_chems | 5_chems_selective | NOT_AVAILABLE | NOT_AVAILABLE | 99 | NOT_AVAILABLE | 32.89 | NOT_AVAILABLE | 1000.0000 | chems=2,5-DCP,BPF,MEHP,PFOA,PrPB (tcplCytoPt <5% hit-rate rule) |
+| Selectivity_Quality_Audit | cytotox_lb_eq_1000_total | Total default 1,000 uM cytotox placeholder (nhit<3 + <5%) | 18/31_chems | 17_chems_selective | NOT_AVAILABLE | NOT_AVAILABLE | 208 | NOT_AVAILABLE | 69.10 | NOT_AVAILABLE | 1000.0000 | 109 + 99 = 208/301 (69.10%) of selective hits carry EPA default 1,000 uM LB placeholder |
+| Selectivity_Quality_Audit | cytotox_empirical_only | Empirical cytotoxicity lower bound (< 1,000 uM) | 13/31_chems | nhit=6-85 | 1145 | 324 | 93 | 231 | 71.30 | 3.3156 | 18.8455 | 30.90% of 301 selective hits; 0/9 5-fam axes; chems=BBzP,BPA,CPF,DBP,DEHP,DELT,DiBP,PERM,PFDA,PFNA,PFOS,PFUnDA,TCS |
+| Selectivity_Quality_Audit | species_human_only | Human-only assay species filter | 29_chems_sel | non_human_sel=9 | 2196 | 510 | 292 | 218 | 42.75 | NOT_AVAILABLE | NOT_AVAILABLE | tested_human=93.77%; sel_human=97.01%; 6/9 5-fam axes; by_org={'bovine': 2, 'chimpanzee': 1, 'chinese hamster': 1, 'human': 292, 'mouse': 3, 'rat': 2} |
+| Selectivity_Quality_Audit | analytical_qc_pass | Tox21/ToxCast analytical QC = pass only | 24_chems_sel | caution=30,not_assessed=7 | 1919 | 430 | 264 | 166 | 38.60 | NOT_AVAILABLE | NOT_AVAILABLE | 87.71% of 301; 0/9 5-fam axes (all 37/37 PFAS excluded: caution={'PFDA': 3, 'PFNA': 1, 'PFOA': 23, 'PFOS': 1, 'PFUnDA': 2}, not_assessed={'PFHxS': 7}) |
+| Selectivity_Quality_Audit | replicate_concordance | Multi-sample (spid) concordance & median hitc >= 0.90 | 29_chems_sel | single=196,multi=105 | 469 | 469 | 273 | 196 | 41.79 | NOT_AVAILABLE | NOT_AVAILABLE | concordant=62; discordant_spid=43 (14.29%); med_hitc>=0.90: 273/301 (5/9 5-fam); med_hitc>=0.50: 286/301 |
+| Selectivity_Quality_Audit | signal_direction_gain | Assay signal direction: gain (agonist / induction) | all_families | unique_pairs | 1474 | NOT_AVAILABLE | 193 | NOT_AVAILABLE | 64.12 | NOT_AVAILABLE | NOT_AVAILABLE | Percent column shows share of 301 primary selective hits |
+| Selectivity_Quality_Audit | signal_direction_loss | Assay signal direction: loss (antagonist / repression) | all_families | unique_pairs | 549 | NOT_AVAILABLE | 46 | NOT_AVAILABLE | 15.28 | NOT_AVAILABLE | NOT_AVAILABLE | Percent column shows share of 301 primary selective hits |
+| Selectivity_Quality_Audit | signal_direction_bidirectional | Assay signal direction: bidirectional | all_families | unique_pairs | 319 | NOT_AVAILABLE | 62 | NOT_AVAILABLE | 20.60 | NOT_AVAILABLE | NOT_AVAILABLE | Percent column shows share of 301 primary selective hits |
 | By_Receptor_Axis | ESR1 | Estrogen receptor alpha (ER-alpha) | ESR1 | 39 (5 canonical) | 662 | 186 | 120 | 66 | 35.48 | 0.1600 | 12.8170 | 5/5 families (PFAS,parabens,pesticides,phenols_uv,phthalates); 18 chems |
 | By_Receptor_Axis | ESR2 | Estrogen receptor beta (ER-beta) | ESR2 | 12 (1 canonical) | 234 | 57 | 37 | 20 | 35.09 | 0.2673 | 17.2016 | 5/5 families (PFAS,parabens,pesticides,phenols_uv,phthalates); 11 chems |
 | By_Receptor_Axis | AR | Androgen receptor (AR) | AR | 33 (5 canonical) | 620 | 69 | 28 | 41 | 59.42 | 0.4393 | 25.7520 | 5/5 families (PFAS,parabens,pesticides,phenols_uv,phthalates); 13 chems |
@@ -15,37 +26,37 @@
 | By_Receptor_Axis | NFE2L2 | NRF2 / antioxidant response element (ARE) | NFE2L2 | 3 (2 canonical) | 85 | 29 | 14 | 15 | 51.72 | 5.9708 | 48.9785 | 5/5 families (PFAS,parabens,pesticides,phenols_uv,phthalates); 11 chems |
 | By_Receptor_Axis | AHR | Aryl hydrocarbon receptor (AhR) | AHR | 2 (2 canonical) | 61 | 9 | 6 | 3 | 33.33 | 2.3500 | 13.2323 | 3/5 families (parabens,pesticides,phenols_uv); 5 chems |
 | By_Receptor_Axis | THR | Thyroid hormone receptors alpha/beta (TR-alpha/TR-beta) | THRA,THRB | 12 (3 canonical) | 182 | 19 | 7 | 12 | 63.16 | 0.1108 | 7.0553 | 4/5 families (parabens,pesticides,phenols_uv,phthalates); 4 chems |
-| By_Chemical | PFOA | Perfluorooctanoic acid | PFAS | 335-67-1 / DTXSID8031865 | 98 | 23 | 23 | 0 | 0.00 | 11.3856 | 1000.0000 | 6 axes: ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR |
-| By_Chemical | PFOS | Perfluorooctanesulfonic acid | PFAS | 1763-23-1 / DTXSID3031864 | 108 | 32 | 1 | 31 | 96.88 | 5.8122 | 10.3635 | 1 axes: AR |
-| By_Chemical | PFNA | Perfluorononanoic acid | PFAS | 375-95-1 / DTXSID8031863 | 69 | 18 | 1 | 17 | 94.44 | 7.8834 | 14.7506 | 1 axes: AR |
-| By_Chemical | PFHxS | Perfluorohexanesulfonic acid | PFAS | 355-46-4 / DTXSID7040150 | 14 | 7 | 7 | 0 | 0.00 | 41.6471 | 1000.0000 | 5 axes: ESR1,NFE2L2,PPARA,PPARG,PXR_CAR |
-| By_Chemical | PFDA | Perfluorodecanoic acid | PFAS | 335-76-2 / DTXSID3031860 | 70 | 13 | 3 | 10 | 76.92 | 8.2058 | 13.5666 | 3 axes: AR,ESR1,PPARG |
-| By_Chemical | PFUnDA | Perfluoroundecanoic acid | PFAS | 2058-94-8 / DTXSID8047553 | 64 | 9 | 2 | 7 | 77.78 | 1.6062 | 6.4160 | 2 axes: ESR1,PPARG |
-| By_Chemical | BPA | Bisphenol A | phenols_uv | 80-05-7 / DTXSID7020182 | 108 | 60 | 39 | 21 | 35.00 | 0.1048 | 12.3503 | 5 axes: AR,ESR1,ESR2,PPARA,PXR_CAR |
-| By_Chemical | BPS | Bisphenol S | phenols_uv | 80-09-1 / DTXSID3022409 | 81 | 34 | 34 | 0 | 0.00 | 1.0570 | 1000.0000 | 5 axes: AR,ESR1,ESR2,PPARG,PXR_CAR |
-| By_Chemical | BPF | Bisphenol F | phenols_uv | 620-92-8 / DTXSID9022445 | 37 | 16 | 16 | 0 | 0.00 | 0.7744 | 1000.0000 | 7 axes: AR,ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR |
-| By_Chemical | BP-3 | Benzophenone-3 | phenols_uv | 131-57-7 / DTXSID3022405 | 79 | 32 | 32 | 0 | 0.00 | 5.6936 | 1000.0000 | 8 axes: AHR,AR,ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR |
-| By_Chemical | TCS | Triclosan | phenols_uv | 3380-34-5 / DTXSID5032498 | 107 | 45 | 23 | 22 | 48.89 | 2.9841 | 11.6511 | 8 axes: AHR,AR,ESR1,NFE2L2,PPARA,PPARG,PXR_CAR,THR |
-| By_Chemical | 2,5-DCP | 2,5-Dichlorophenol | phenols_uv | 583-78-8 / DTXSID7025003 | 63 | 1 | 1 | 0 | 0.00 | 27.6380 | 1000.0000 | 1 axes: PXR_CAR |
-| By_Chemical | MePB | Methylparaben | parabens | 99-76-3 / DTXSID4022529 | 65 | 8 | 8 | 0 | 0.00 | 22.6823 | 1000.0000 | 5 axes: AHR,AR,ESR1,ESR2,NFE2L2 |
-| By_Chemical | PrPB | Propylparaben | parabens | 94-13-3 / DTXSID4022527 | 85 | 34 | 34 | 0 | 0.00 | 2.6958 | 1000.0000 | 8 axes: AR,ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR,THR |
-| By_Chemical | DEHP | Di(2-ethylhexyl) phthalate | phthalates | 117-81-7 / DTXSID5020607 | 107 | 17 | 2 | 15 | 88.24 | 0.2198 | 3.3156 | 1 axes: PXR_CAR |
-| By_Chemical | MEHP | Mono(2-ethylhexyl) phthalate | phthalates | 4376-20-9 / DTXSID2025680 | 104 | 25 | 25 | 0 | 0.00 | 3.8102 | 1000.0000 | 6 axes: AR,ESR1,ESR2,NFE2L2,PPARG,PXR_CAR |
-| By_Chemical | DBP | Dibutyl phthalate | phthalates | 84-74-2 / DTXSID2021781 | 109 | 33 | 2 | 31 | 93.94 | 0.1108 | 6.8135 | 2 axes: AR,THR |
-| By_Chemical | MBP | Monobutyl phthalate | phthalates | 131-70-4 / DTXSID4040002 | 70 | 1 | 1 | 0 | 0.00 | 46.5568 | 1000.0000 | 1 axes: ESR1 |
-| By_Chemical | BBzP | Benzyl butyl phthalate | phthalates | 85-68-7 / DTXSID3020205 | 107 | 32 | 1 | 31 | 96.88 | 3.8113 | 5.0601 | 1 axes: PXR_CAR |
-| By_Chemical | MBzP | Monobenzyl phthalate | phthalates | 2528-16-7 / DTXSID9043938 | 64 | 1 | 1 | 0 | 0.00 | 45.6706 | 1000.0000 | 1 axes: PXR_CAR |
-| By_Chemical | DEP | Diethyl phthalate | phthalates | 84-66-2 / DTXSID7021780 | 67 | 3 | 3 | 0 | 0.00 | 9.9213 | 1000.0000 | 2 axes: ESR1,ESR2 |
+| By_Chemical | PFOA | Perfluorooctanoic acid | PFAS | 335-67-1 / DTXSID8031865 | 98 | 23 | 23 | 0 | 0.00 | 11.3856 | 1000.0000 | 6 axes: ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR / cytotox 4/89 (default_1000uM) |
+| By_Chemical | PFOS | Perfluorooctanesulfonic acid | PFAS | 1763-23-1 / DTXSID3031864 | 108 | 32 | 1 | 31 | 96.88 | 5.8122 | 10.3635 | 1 axes: AR / cytotox 30/90 (empirical_LB) |
+| By_Chemical | PFNA | Perfluorononanoic acid | PFAS | 375-95-1 / DTXSID8031863 | 69 | 18 | 1 | 17 | 94.44 | 7.8834 | 14.7506 | 1 axes: AR / cytotox 24/90 (empirical_LB) |
+| By_Chemical | PFHxS | Perfluorohexanesulfonic acid | PFAS | 355-46-4 / DTXSID7040150 | 14 | 7 | 7 | 0 | 0.00 | 41.6471 | 1000.0000 | 5 axes: ESR1,NFE2L2,PPARA,PPARG,PXR_CAR / cytotox 0/16 (default_1000uM) |
+| By_Chemical | PFDA | Perfluorodecanoic acid | PFAS | 335-76-2 / DTXSID3031860 | 70 | 13 | 3 | 10 | 76.92 | 8.2058 | 13.5666 | 3 axes: AR,ESR1,PPARG / cytotox 20/90 (empirical_LB) |
+| By_Chemical | PFUnDA | Perfluoroundecanoic acid | PFAS | 2058-94-8 / DTXSID8047553 | 64 | 9 | 2 | 7 | 77.78 | 1.6062 | 6.4160 | 2 axes: ESR1,PPARG / cytotox 10/90 (empirical_LB) |
+| By_Chemical | BPA | Bisphenol A | phenols_uv | 80-05-7 / DTXSID7020182 | 108 | 60 | 39 | 21 | 35.00 | 0.1048 | 12.3503 | 5 axes: AR,ESR1,ESR2,PPARA,PXR_CAR / cytotox 17/87 (empirical_LB) |
+| By_Chemical | BPS | Bisphenol S | phenols_uv | 80-09-1 / DTXSID3022409 | 81 | 34 | 34 | 0 | 0.00 | 1.0570 | 1000.0000 | 5 axes: AR,ESR1,ESR2,PPARG,PXR_CAR / cytotox 0/73 (default_1000uM) |
+| By_Chemical | BPF | Bisphenol F | phenols_uv | 620-92-8 / DTXSID9022445 | 37 | 16 | 16 | 0 | 0.00 | 0.7744 | 1000.0000 | 7 axes: AR,ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR / cytotox 3/82 (default_1000uM) |
+| By_Chemical | BP-3 | Benzophenone-3 | phenols_uv | 131-57-7 / DTXSID3022405 | 79 | 32 | 32 | 0 | 0.00 | 5.6936 | 1000.0000 | 8 axes: AHR,AR,ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR / cytotox 2/85 (default_1000uM) |
+| By_Chemical | TCS | Triclosan | phenols_uv | 3380-34-5 / DTXSID5032498 | 107 | 45 | 23 | 22 | 48.89 | 2.9841 | 11.6511 | 8 axes: AHR,AR,ESR1,NFE2L2,PPARA,PPARG,PXR_CAR,THR / cytotox 85/87 (empirical_LB) |
+| By_Chemical | 2,5-DCP | 2,5-Dichlorophenol | phenols_uv | 583-78-8 / DTXSID7025003 | 63 | 1 | 1 | 0 | 0.00 | 27.6380 | 1000.0000 | 1 axes: PXR_CAR / cytotox 3/85 (default_1000uM) |
+| By_Chemical | MePB | Methylparaben | parabens | 99-76-3 / DTXSID4022529 | 65 | 8 | 8 | 0 | 0.00 | 22.6823 | 1000.0000 | 5 axes: AHR,AR,ESR1,ESR2,NFE2L2 / cytotox 1/87 (default_1000uM) |
+| By_Chemical | PrPB | Propylparaben | parabens | 94-13-3 / DTXSID4022527 | 85 | 34 | 34 | 0 | 0.00 | 2.6958 | 1000.0000 | 8 axes: AR,ESR1,ESR2,NFE2L2,PPARA,PPARG,PXR_CAR,THR / cytotox 4/87 (default_1000uM) |
+| By_Chemical | DEHP | Di(2-ethylhexyl) phthalate | phthalates | 117-81-7 / DTXSID5020607 | 107 | 17 | 2 | 15 | 88.24 | 0.2198 | 3.3156 | 1 axes: PXR_CAR / cytotox 10/87 (empirical_LB) |
+| By_Chemical | MEHP | Mono(2-ethylhexyl) phthalate | phthalates | 4376-20-9 / DTXSID2025680 | 104 | 25 | 25 | 0 | 0.00 | 3.8102 | 1000.0000 | 6 axes: AR,ESR1,ESR2,NFE2L2,PPARG,PXR_CAR / cytotox 3/87 (default_1000uM) |
+| By_Chemical | DBP | Dibutyl phthalate | phthalates | 84-74-2 / DTXSID2021781 | 109 | 33 | 2 | 31 | 93.94 | 0.1108 | 6.8135 | 2 axes: AR,THR / cytotox 9/87 (empirical_LB) |
+| By_Chemical | MBP | Monobutyl phthalate | phthalates | 131-70-4 / DTXSID4040002 | 70 | 1 | 1 | 0 | 0.00 | 46.5568 | 1000.0000 | 1 axes: ESR1 / cytotox 0/87 (default_1000uM) |
+| By_Chemical | BBzP | Benzyl butyl phthalate | phthalates | 85-68-7 / DTXSID3020205 | 107 | 32 | 1 | 31 | 96.88 | 3.8113 | 5.0601 | 1 axes: PXR_CAR / cytotox 10/87 (empirical_LB) |
+| By_Chemical | MBzP | Monobenzyl phthalate | phthalates | 2528-16-7 / DTXSID9043938 | 64 | 1 | 1 | 0 | 0.00 | 45.6706 | 1000.0000 | 1 axes: PXR_CAR / cytotox 0/87 (default_1000uM) |
+| By_Chemical | DEP | Diethyl phthalate | phthalates | 84-66-2 / DTXSID7021780 | 67 | 3 | 3 | 0 | 0.00 | 9.9213 | 1000.0000 | 2 axes: ESR1,ESR2 / cytotox 0/87 (default_1000uM) |
 | By_Chemical | MEP | Monoethyl phthalate | phthalates | 2306-33-4 / DTXSID3052696 | 0 | 0 | 0 | 0 | 0.00 | NOT_AVAILABLE | 1000.0000 | 0 axes: none |
-| By_Chemical | DiBP | Diisobutyl phthalate | phthalates | 84-69-5 / DTXSID9022522 | 68 | 14 | 3 | 11 | 78.57 | 13.0011 | 18.8455 | 2 axes: ESR1,ESR2 |
+| By_Chemical | DiBP | Diisobutyl phthalate | phthalates | 84-69-5 / DTXSID9022522 | 68 | 14 | 3 | 11 | 78.57 | 13.0011 | 18.8455 | 2 axes: ESR1,ESR2 / cytotox 7/87 (empirical_LB) |
 | By_Chemical | MiBP | Monoisobutyl phthalate | phthalates | 30833-53-5 / DTXSID5052701 | 0 | 0 | 0 | 0 | 0.00 | NOT_AVAILABLE | NOT_AVAILABLE | 0 axes: none |
-| By_Chemical | CPF | Chlorpyrifos | pesticides | 2921-88-2 / DTXSID4020458 | 67 | 22 | 4 | 18 | 81.82 | 2.3500 | 14.6841 | 2 axes: AHR,PXR_CAR |
-| By_Chemical | TCPy | 3,5,6-Trichloro-2-pyridinol | pesticides | 6515-38-4 / DTXSID7038317 | 36 | 10 | 10 | 0 | 0.00 | 13.7916 | 1000.0000 | 7 axes: AHR,ESR1,NFE2L2,PPARA,PPARG,PXR_CAR,THR |
-| By_Chemical | 2,4-D | 2,4-Dichlorophenoxyacetic acid | pesticides | 94-75-7 / DTXSID0020442 | 68 | 0 | 0 | 0 | 0.00 | NOT_AVAILABLE | 1000.0000 | 0 axes: none |
-| By_Chemical | PERM | Permethrin | pesticides | 52645-53-1 / DTXSID8022292 | 104 | 21 | 7 | 14 | 66.67 | 1.7293 | 9.1770 | 3 axes: ESR1,NFE2L2,PXR_CAR |
-| By_Chemical | DELT | Deltamethrin | pesticides | 52918-63-5 / DTXSID8020381 | 57 | 8 | 5 | 3 | 37.50 | 0.1664 | 12.6333 | 2 axes: PPARG,PXR_CAR |
-| By_Chemical | 3-PBA | 3-Phenoxybenzoic acid | pesticides | 3739-38-6 / DTXSID1038321 | 64 | 2 | 2 | 0 | 0.00 | 48.3189 | 1000.0000 | 2 axes: PPARA,PPARG |
+| By_Chemical | CPF | Chlorpyrifos | pesticides | 2921-88-2 / DTXSID4020458 | 67 | 22 | 4 | 18 | 81.82 | 2.3500 | 14.6841 | 2 axes: AHR,PXR_CAR / cytotox 14/85 (empirical_LB) |
+| By_Chemical | TCPy | 3,5,6-Trichloro-2-pyridinol | pesticides | 6515-38-4 / DTXSID7038317 | 36 | 10 | 10 | 0 | 0.00 | 13.7916 | 1000.0000 | 7 axes: AHR,ESR1,NFE2L2,PPARA,PPARG,PXR_CAR,THR / cytotox 2/82 (default_1000uM) |
+| By_Chemical | 2,4-D | 2,4-Dichlorophenoxyacetic acid | pesticides | 94-75-7 / DTXSID0020442 | 68 | 0 | 0 | 0 | 0.00 | NOT_AVAILABLE | 1000.0000 | 0 axes: none / cytotox 1/87 (default_1000uM) |
+| By_Chemical | PERM | Permethrin | pesticides | 52645-53-1 / DTXSID8022292 | 104 | 21 | 7 | 14 | 66.67 | 1.7293 | 9.1770 | 3 axes: ESR1,NFE2L2,PXR_CAR / cytotox 13/87 (empirical_LB) |
+| By_Chemical | DELT | Deltamethrin | pesticides | 52918-63-5 / DTXSID8020381 | 57 | 8 | 5 | 3 | 37.50 | 0.1664 | 12.6333 | 2 axes: PPARG,PXR_CAR / cytotox 6/85 (empirical_LB) |
+| By_Chemical | 3-PBA | 3-Phenoxybenzoic acid | pesticides | 3739-38-6 / DTXSID1038321 | 64 | 2 | 2 | 0 | 0.00 | 48.3189 | 1000.0000 | 2 axes: PPARA,PPARG / cytotox 0/87 (default_1000uM) |
 | By_Chemical | GLY | Glyphosate | pesticides | 1071-83-6 / DTXSID1024122 | 0 | 0 | 0 | 0 | 0.00 | NOT_AVAILABLE | 1000.0000 | 0 axes: none |
-| By_Chemical | IMI | Imidacloprid | pesticides | 138261-41-3 / DTXSID5032442 | 68 | 3 | 3 | 0 | 0.00 | 18.8908 | 1000.0000 | 2 axes: NFE2L2,PXR_CAR |
-| By_Chemical | ACE | Acetamiprid | pesticides | 135410-20-7 / DTXSID0034300 | 60 | 1 | 1 | 0 | 0.00 | 64.8611 | 1000.0000 | 1 axes: PXR_CAR |
-| By_Chemical | ATZ | Atrazine | pesticides | 1912-24-9 / DTXSID9020112 | 74 | 7 | 7 | 0 | 0.00 | 1.3496 | 1000.0000 | 4 axes: AR,ESR1,ESR2,PXR_CAR |
+| By_Chemical | IMI | Imidacloprid | pesticides | 138261-41-3 / DTXSID5032442 | 68 | 3 | 3 | 0 | 0.00 | 18.8908 | 1000.0000 | 2 axes: NFE2L2,PXR_CAR / cytotox 0/87 (default_1000uM) |
+| By_Chemical | ACE | Acetamiprid | pesticides | 135410-20-7 / DTXSID0034300 | 60 | 1 | 1 | 0 | 0.00 | 64.8611 | 1000.0000 | 1 axes: PXR_CAR / cytotox 1/87 (default_1000uM) |
+| By_Chemical | ATZ | Atrazine | pesticides | 1912-24-9 / DTXSID9020112 | 74 | 7 | 7 | 0 | 0.00 | 1.3496 | 1000.0000 | 4 axes: AR,ESR1,ESR2,PXR_CAR / cytotox 0/87 (default_1000uM) |
