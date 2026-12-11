@@ -1,23 +1,31 @@
 cff-version: 1.2.0
-title: "exposome-mixtures-public: Human Co-Exposure, Bioassay Convergence, and Cumulative PBPK Risk Underestimation of Pesticide and EDC Mixtures"
+title: "In Vitro Bioassay Filtering, High-Throughput Toxicokinetics, and Cross-Cycle NHANES Evaluation of 27-Chemical Mixtures in Human Adults"
 message: "If you use this software or reproducible workflow, please cite it using the metadata below."
 type: software
 license: MIT
 version: 0.2.0
-date-released: "2026-12-09"
+date-released: "2026-12-10"
 authors:
   - family-names: "Estrada-Cendón"
     given-names: "Jorge Luis"
     orcid: "https://orcid.org/0009-0005-2096-7475"
     affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
     email: "nodobioo@gmail.com"
+  - family-names: "Esteban-Martínez"
+    given-names: "Sergio"
+    orcid: "[INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD]"
+    affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
+  - family-names: "González-Jiménez"
+    given-names: "Mario"
+    orcid: "https://orcid.org/0009-0004-0854-8617"
+    affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
 keywords:
   - exposome
   - chemical mixtures
   - NHANES
   - ToxCast
   - CTD
-  - PBPK
+  - high-throughput toxicokinetics
   - toxicokinetics
   - Hazard Index
   - bioactivity-to-exposure ratio

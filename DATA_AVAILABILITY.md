@@ -36,8 +36,8 @@ Total raw inputs audited across the five manifests in `v0.2.0`: **`137` files (`
 | `data/curated/references_verified.bib` | `87` live-verified BibTeX entries (`81` peer-reviewed articles + `6` EPA/ATSDR/CDC technical reports). |
 | `data/curated/references_audit.json` | Complete live verification audit (`81/81` DOIs, `76/76` PMIDs, `0` broken, `0` retracted; audited `2026-12-10T01:41:07Z` via official PubMed and OpenAlex CLI wrappers). |
 | `tables/Table1–3.{csv,md}` & `tables/TableS1–S6.{csv,md}` | `18` deterministic dual-format publication tables (`1,399` data rows total: `333` main + `1,066` supplementary), enforcing zero `NaN`/`Inf` tokens. |
-| `tables/Supplementary_Tables_S1-S6.xlsx` | **Online Resource 2** consolidated supplementary workbook (`7` tabs: `README_Index` with *Archives of Toxicology* ESM metadata + `Table_S1`–`Table_S6` strictly 1:1 with the CSVs; `1,066` data rows; `103,584` bytes; sole `.xlsx` permitted in the repository; verified zero `NaN`/`Inf`, formula, Excel error, or sensitive metadata tokens). |
-| `figures/Fig1–5.{png,pdf}`, `FigS1–S3.{png,pdf}`, `Graphical_Abstract.{png,pdf}` | `9` publication figures (`18` files) rendered deterministically in pure Matplotlib (`600 DPI` PNG with verified `pHYs` chunk + vectorial PDF; `Graphical_Abstract` sized `8.25 × 4.45 in` = `4950 × 2670 px` at `600 DPI`; zero AI-generated imagery; minimal sanitized metadata). |
+| `tables/Supplementary_Tables_S1-S6.xlsx` | **Online Resource 2** consolidated supplementary workbook (`7` tabs: `README_Index` with *Archives of Toxicology* ESM metadata + `Table_S1`–`Table_S6` strictly 1:1 with the CSVs; `1,066` data rows; `103,682` bytes; sole `.xlsx` permitted in the repository; verified zero `NaN`/`Inf`, formula, Excel error, or sensitive metadata tokens). |
+| `figures/Fig1–5.{png,pdf}`, `FigS1–S3.{png,pdf}`, `Graphical_Abstract.{png,pdf}` | `9` publication figures (`18` files) rendered deterministically in pure Matplotlib (`600 DPI` PNG with verified `pHYs` chunk + vectorial PDF; `Graphical_Abstract` sized `174.0 × 61.5 mm` = `4110 × 1452 px` at `600 DPI`; zero AI-generated imagery; minimal sanitized metadata). |
 
 ---
 
@@ -53,8 +53,11 @@ Total raw inputs audited across the five manifests in `v0.2.0`: **`137` files (`
 
 ---
 
-## 4. Ethics Statement & Corresponding Author
+## 4. Ethics Statement & Authors
 
 All analyses used exclusively secondary, publicly available, fully de-identified datasets (`NHANES`, `ToxCast`, `ICE`, `CTD`, `GEO`, `httk`). No new human participants, biological specimens, or animal experiments were involved; separate institutional review board approval was not required beyond the original NCHS Ethics Review Board approvals governing NHANES data collection.
 
-- **Corresponding Author:** Jorge Luis Estrada-Cendón, Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico (ORCID: `0009-0005-2096-7475`, email: `nodobioo@gmail.com`).
+- **Authors:** Jorge Luis Estrada-Cendón\*, Sergio Esteban-Martínez, Mario González-Jiménez
+- **Affiliation:** Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico
+- **ORCIDs:** Jorge Luis Estrada-Cendón (`0009-0005-2096-7475`); Sergio Esteban-Martínez (`[INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD]`); Mario González-Jiménez (`0009-0004-0854-8617`)
+- **Corresponding Author:** Jorge Luis Estrada-Cendón (`nodobioo@gmail.com`).

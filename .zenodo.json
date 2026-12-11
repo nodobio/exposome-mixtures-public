@@ -1,16 +1,26 @@
 {
-  "title": "exposome-mixtures-public: Reproducible Workflow for Human Pesticide and EDC Mixture Co-Exposure, Bioassay Convergence, and Cumulative PBPK Hazard Index Analysis",
+  "title": "In Vitro Bioassay Filtering, High-Throughput Toxicokinetics, and Cross-Cycle NHANES Evaluation of 27-Chemical Mixtures in Human Adults",
   "upload_type": "software",
   "license": "MIT",
   "access_right": "open",
   "version": "0.2.0",
-  "publication_date": "2026-12-09",
-  "description": "Clean-room Python 3.12 reproducible pipeline evaluating real-world human co-exposure to pesticide and endocrine-disrupting chemical (EDC) mixtures across CDC NHANES cycles, mechanistic convergence in cytotoxicity-filtered US EPA ToxCast invitrodb v4.3 and human CTD gene interactions, and passive published toxicokinetic/PBPK modeling (httk v3.0.0) to quantify single-chemical versus cumulative mixture regulatory risk underestimation.",
+  "publication_date": "2026-12-10",
+  "description": "Clean-room Python 3.12 reproducible pipeline evaluating real-world human co-exposure to pesticide and endocrine-disrupting chemical (EDC) mixtures across CDC NHANES cycles, mechanistic convergence in cytotoxicity-filtered US EPA ToxCast invitrodb v4.3 and human CTD gene interactions, and passive published high-throughput toxicokinetic (HT-TK) bioactivity-exposure ratio (BER) modeling (httk v3.0.0) to quantify single-chemical versus cumulative mixture regulatory risk underestimation.",
   "creators": [
     {
       "name": "Estrada-Cendón, Jorge Luis",
       "affiliation": "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico",
       "orcid": "0009-0005-2096-7475"
+    },
+    {
+      "name": "Esteban-Martínez, Sergio",
+      "affiliation": "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico",
+      "orcid": "[INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD]"
+    },
+    {
+      "name": "González-Jiménez, Mario",
+      "affiliation": "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico",
+      "orcid": "0009-0004-0854-8617"
     }
   ],
   "keywords": [
@@ -21,7 +31,7 @@
     "ToxCast",
     "CompTox",
     "CTD",
-    "PBPK",
+    "high-throughput toxicokinetics",
     "toxicokinetics",
     "httk",
     "Hazard Index",

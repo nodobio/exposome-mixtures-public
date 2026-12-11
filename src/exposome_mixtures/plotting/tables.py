@@ -2784,10 +2784,15 @@ def build_supplementary_excel_workbook(
         ("Article Title", ARTICLE_TITLE),
         ("Journal", TARGET_JOURNAL),
         ("Electronic Supplementary Material", "Online Resource 2 (tables/Supplementary_Tables_S1-S6.xlsx)"),
-        ("Author", AUTHOR_NAME),
+        ("Authors", f"{AUTHOR_NAME}*; Sergio Esteban-Martínez; Mario González-Jiménez"),
         ("Affiliation", AUTHOR_AFFILIATION),
-        ("ORCID", AUTHOR_ORCID),
-        ("Corresponding Email", AUTHOR_EMAIL),
+        (
+            "ORCIDs",
+            f"{AUTHOR_NAME}: https://orcid.org/{AUTHOR_ORCID} | "
+            "Sergio Esteban-Martínez: [INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD] | "
+            "Mario González-Jiménez: https://orcid.org/0009-0004-0854-8617",
+        ),
+        ("Corresponding Author", f"{AUTHOR_NAME} ({AUTHOR_EMAIL})"),
         ("Dataset / Code Version", "exposome-mixtures-public v0.2.0 (2026-12-10; SEED = 20261208)"),
         ("Epistemic Boundary Note", "Histone lactylation (PFKFB3-lactate-H3K18la) is strictly a falsifiable proposal [P], not measured or inferred in NHANES."),
         ("Missing-Value Convention", f"'{MISSING_TOKEN}' denotes structurally inapplicable or unavailable entries (zero NaN, Inf, or Excel error tokens)."),

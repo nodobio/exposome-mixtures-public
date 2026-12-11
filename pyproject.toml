@@ -5,19 +5,21 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "exposome-mixtures"
 version = "0.2.0"
-description = "Reproducible Python 3.12 workflow for human pesticide and EDC mixture co-exposure, bioassay convergence, and cumulative PBPK risk assessment."
+description = "Reproducible Python 3.12 workflow for human pesticide and EDC mixture co-exposure, bioassay convergence, high-throughput toxicokinetics (HT-TK), and bioactivity-exposure ratio risk assessment."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 authors = [
     { name = "Jorge Luis Estrada-Cendón", email = "nodobioo@gmail.com" },
+    { name = "Sergio Esteban-Martínez" },
+    { name = "Mario González-Jiménez" },
 ]
 keywords = [
     "exposome",
     "NHANES",
     "ToxCast",
     "CTD",
-    "PBPK",
+    "HT-TK",
     "chemical-mixtures",
     "toxicokinetics",
 ]
