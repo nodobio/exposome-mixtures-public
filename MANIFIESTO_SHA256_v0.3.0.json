@@ -1,0 +1,89 @@
+{
+  "catalog_merkle_sha256": "8a0b1416a4161ad41fc0c2ca558a59c05b004e74795963b4cb5d6a26397e6f46",
+  "excludes": [
+    "MANIFIESTO_SHA256_v0.3.0.json",
+    ".git/",
+    ".venv/",
+    "data/raw_*/",
+    "__pycache__/"
+  ],
+  "experiment": "EXP-2B (post-hoc exploratory structural extension)",
+  "file_count": 11,
+  "files": [
+    {
+      "bytes": 3073,
+      "relative_path": "DATA_AVAILABILITY_EXP2B_v0.3.0.md",
+      "sha256": "4d275fbe2515046c7171765759542d70e33d5bebb8411237d1893d747a04072b"
+    },
+    {
+      "bytes": 5180,
+      "relative_path": "EXP2B_README.md",
+      "sha256": "21eb56a41b8f661a88b88874b41d60d33b0a75a6991adec295b7526c4b6b4167"
+    },
+    {
+      "bytes": 633079,
+      "relative_path": "data/curated/exp2b_afk_snapshot_v0.3.0.json",
+      "sha256": "f57448af386626c07b7514c0d92e52928b4f66abee4f94732862eb65a80e73f2"
+    },
+    {
+      "bytes": 65868,
+      "relative_path": "data/curated/manifest_raw_exp2b_sha256.json",
+      "sha256": "ec6d435400f27600ddad61c96ac5bbab405e0bd653b473e08a009432168ff596"
+    },
+    {
+      "bytes": 54760,
+      "relative_path": "figures/Fig6_EXP2B_Kinome_StressTest.pdf",
+      "sha256": "995e48a93adc844a483716838921dd2b2b038daf0fa140a136c5fb6a1d2fa2aa"
+    },
+    {
+      "bytes": 845674,
+      "relative_path": "figures/Fig6_EXP2B_Kinome_StressTest.png",
+      "sha256": "e28623218a244b334e607827bddcc6a427486404c344f7c54061f1142f8e2c8e"
+    },
+    {
+      "bytes": 16353,
+      "relative_path": "outputs/EXP2B_MANUSCRIPT_INTEGRATION_BRIEF.md",
+      "sha256": "261b025826169754cdb2ebd806d084b974149f1f7a0bf976cf660eba3471c723"
+    },
+    {
+      "bytes": 198584,
+      "relative_path": "outputs/exp2b_kinome_summary.json",
+      "sha256": "1cc9162fe715afb77452f57afdb8adc87739fe7b8d47e23dda1e382719d15489"
+    },
+    {
+      "bytes": 97619,
+      "relative_path": "src/exp2b_alphafold_kinome.py",
+      "sha256": "ee19db77d09e7c6fc8292d6788653d2929b46322c0e9363f3d6561fc8508a424"
+    },
+    {
+      "bytes": 14202,
+      "relative_path": "tables/Table_S7_EXP2B_Kinome_Audit.csv",
+      "sha256": "129ca0cd9bd4fd2e23aaa0eb7338fc5bca6e96acc86196b8cbb9a986d3e2622c"
+    },
+    {
+      "bytes": 20949,
+      "relative_path": "tests/test_exp2b_kinome.py",
+      "sha256": "d8504f33b25de3ef8fc18c59f2a141734e6bd8b2c8e450087b69bab4d3e8daa7"
+    }
+  ],
+  "generated_utc": "2026-12-15T18:36:50.960366Z",
+  "licenses": {
+    "alphafold_kinome_derived_data": "CC BY-NC 4.0 (non-commercial research use only)",
+    "alphafold_kinome_terms_url": "https://alphafold.ebi.ac.uk/terms",
+    "code": "MIT",
+    "epsd_phosphosite_catalogue_url": "https://epsd.biocuckoo.cn/",
+    "gtex": "GTEx Portal open-access median-expression summaries (https://gtexportal.org/home/license)",
+    "separation_statement": "Repository code is MIT. Every file that embeds or derives from AlphaFold Kinome predictions (snapshot, Table S7, Fig6, summary JSON, brief) is a CC BY-NC 4.0 derivative restricted to non-commercial research use; the MIT licence does not relicense those derivatives.",
+    "uniprot_data": "CC BY 4.0 (https://www.uniprot.org/help/license)"
+  },
+  "previous_manifest": {
+    "catalog_merkle_sha256": "545745a6c07fbb95ef6ab43f2e9512480559df7b775e2401a7745b7a76146295",
+    "file": "MANIFIESTO_SHA256.json",
+    "file_sha256": "43cd15ffe76787939a69bf4f731fd0d6d7437eba81572b86e359a8b222ca6462",
+    "preregistration_lock_sha256": "e32c2e86fd1dbd74a62ebe75c67f1da06ddbeafaa81ef1bcf96391745fb87c74"
+  },
+  "release": "v0.3.0",
+  "scope": "additive: lists ONLY files introduced by v0.3.0 EXP-2B; v0.2.0 files are not re-listed",
+  "seed": 20261208,
+  "total_bytes": 1955341
+}

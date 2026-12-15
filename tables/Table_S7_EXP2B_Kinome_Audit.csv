@@ -1,0 +1,84 @@
+row_type,group,gene,uniprot,protein_length,n_ser_thr_residues,afk_catalogue_sites,n_very_low,n_low_medium,n_high,n_very_high,frac_very_low,frac_high_very_high,hvh_density_per_100aa,site,residue,position,site_trust,etd10,p_top1,p_top2,top5_kinases_prob,n_top5_tissue_plausible,top5_tissue_plausible_kinases,tissues_supported,canonical_regulatory_site
+gene_summary,A,PPARG,P37231,505,65,7,0,5,2,0,0,0.285714,0.39604,,,,,,,,,,,,
+site_high_very_high,A,PPARG,P37231,,,,,,,,,,,S112,S,112,high,2.38,0.34,0.32,MAPK3:0.34|MAPK1:0.32|MAPK14:0.30|MAPK11:0.29|MAPK8:0.24,5,MAPK3|MAPK1|MAPK14|MAPK11|MAPK8,Adipose|Liver|Thyroid,true
+site_high_very_high,A,PPARG,P37231,,,,,,,,,,,S117,S,117,high,2.5,0.4,0.37,IKBKB:0.40|CHUK:0.37|TBK1:0.37|CSNK1D:0.30|CSNK1A1:0.21,5,IKBKB|CHUK|TBK1|CSNK1D|CSNK1A1,Adipose|Liver|Thyroid,false
+gene_summary,A,ESR1,P03372,595,70,13,0,6,5,2,0,0.538462,1.176471,,,,,,,,,,,,
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S102,S,102,high,2.7,0.38,0.35,GSK3B:0.38|MAPK8:0.35|GSK3A:0.33|IKBKB:0.29|MAPK9:0.28,5,GSK3B|MAPK8|GSK3A|IKBKB|MAPK9,Adipose|Liver|Thyroid,false
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S104,S,104,very high,2.96,0.45,0.45,MAPK10:0.45|MAPK8:0.45|MAPK9:0.44|MAPK13:0.35|MAPK3:0.27,5,MAPK10|MAPK8|MAPK9|MAPK13|MAPK3,Adipose|Liver|Thyroid,false
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S106,S,106,high,2.69,0.43,0.43,MAPK10:0.43|MAPK8:0.43|MAPK9:0.43|MAPK13:0.24|MAPK3:0.22,5,MAPK10|MAPK8|MAPK9|MAPK13|MAPK3,Adipose|Liver|Thyroid,false
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S118,S,118,high,2.3,0.32,0.27,MAPK8:0.32|MAPK10:0.27|MAPK1:0.27|MAPK9:0.25|MAPK3:0.24,5,MAPK8|MAPK10|MAPK1|MAPK9|MAPK3,Adipose|Liver|Thyroid,true
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S167,S,167,very high,3.53,0.45,0.45,AKT2:0.45|AKT1:0.45|RPS6KA5:0.44|AKT3:0.43|RPS6KA2:0.39,5,AKT2|AKT1|RPS6KA5|AKT3|RPS6KA2,Adipose|Liver|Thyroid,true
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S236,S,236,high,2.37,0.41,0.39,PRKACB:0.41|PRKACG:0.39|PRKX:0.30|PRKACA:0.28|RPS6KA5:0.24,4,PRKACB|PRKX|PRKACA|RPS6KA5,Adipose|Liver|Thyroid,false
+site_high_very_high,A,ESR1,P03372,,,,,,,,,,,S305,S,305,high,2.66,0.35,0.34,AKT1:0.35|PAK4:0.34|PAK7:0.33|AURKA:0.31|AKT2:0.28,4,AKT1|PAK4|AURKA|AKT2,Adipose|Liver|Thyroid,false
+gene_summary,A,ESR2,Q92731,530,78,1,0,1,0,0,0,0,0,,,,,,,,,,,,
+gene_summary,A,AR,P10275,920,118,23,4,15,2,2,0.173913,0.173913,0.434783,,,,,,,,,,,,
+site_high_very_high,A,AR,P10275,,,,,,,,,,,S215,S,215,high,2.42,0.39,0.35,PIM1:0.39|AKT1:0.35|AKT2:0.34|PIM2:0.30|PIM3:0.23,5,PIM1|AKT1|AKT2|PIM2|PIM3,Adipose|Liver|Thyroid,false
+site_high_very_high,A,AR,P10275,,,,,,,,,,,S310,S,310,very high,2.8,0.4,0.36,CDK1:0.40|CDK2:0.36|CDK5:0.35|CDK9:0.30|CDK4:0.25,5,CDK1|CDK2|CDK5|CDK9|CDK4,Adipose|Liver|Thyroid,false
+site_high_very_high,A,AR,P10275,,,,,,,,,,,S651,S,651,high,2.51,0.34,0.32,MAPK9:0.34|MAPK8:0.32|MAPK10:0.30|MAPK13:0.29|MAPK14:0.25,5,MAPK9|MAPK8|MAPK10|MAPK13|MAPK14,Adipose|Liver|Thyroid,false
+site_high_very_high,A,AR,P10275,,,,,,,,,,,S792,S,792,very high,3.4,0.47,0.46,PIM1:0.47|AKT1:0.46|AKT2:0.42|PIM2:0.37|AKT3:0.36,5,PIM1|AKT1|AKT2|PIM2|AKT3,Adipose|Liver|Thyroid,false
+gene_summary,A,THRA,P10827,490,57,4,0,4,0,0,0,0,0,,,,,,,,,,,,
+gene_summary,B,THRB,P10828,461,57,1,1,0,0,0,1,0,0,,,,,,,,,,,,
+gene_summary,B,AHR,P35869,848,121,20,3,12,3,2,0.15,0.25,0.589623,,,,,,,,,,,,
+site_high_very_high,B,AHR,P35869,,,,,,,,,,,S12,S,12,very high,2.99,0.45,0.39,PRKCA:0.45|PRKCB:0.39|PRKCG:0.34|PRKCE:0.34|PRKCZ:0.28,4,PRKCA|PRKCB|PRKCE|PRKCZ,Adipose|Liver|Thyroid,false
+site_high_very_high,B,AHR,P35869,,,,,,,,,,,S36,S,36,very high,3.8,0.49,0.48,PRKCA:0.49|PRKCB:0.48|PRKCG:0.46|PRKCE:0.41|PRKCD:0.40,4,PRKCA|PRKCB|PRKCE|PRKCD,Adipose|Liver|Thyroid,false
+site_high_very_high,B,AHR,P35869,,,,,,,,,,,S522,S,522,high,2.63,0.45,0.31,PLK1:0.45|IKBKB:0.31|TESK1:0.29|PRKDC:0.28|CHUK:0.27,5,PLK1|IKBKB|TESK1|PRKDC|CHUK,Adipose|Liver|Thyroid,false
+site_high_very_high,B,AHR,P35869,,,,,,,,,,,S689,S,689,high,2.26,0.41,0.39,CHUK:0.41|IKBKB:0.39|CDC7:0.30|IKBKE:0.24|CSNK2A1:0.20,5,CHUK|IKBKB|CDC7|IKBKE|CSNK2A1,Adipose|Liver|Thyroid,false
+site_high_very_high,B,AHR,P35869,,,,,,,,,,,S693,S,693,high,2.47,0.45,0.43,IKBKE:0.45|TBK1:0.43|IKBKB:0.32|CHUK:0.28|PRKDC:0.24,5,IKBKE|TBK1|IKBKB|CHUK|PRKDC,Adipose|Liver|Thyroid,false
+gene_summary,B,ARNT,P27540,789,143,16,5,6,5,0,0.3125,0.3125,0.633714,,,,,,,,,,,,
+site_high_very_high,B,ARNT,P27540,,,,,,,,,,,S68,S,68,high,2.63,0.43,0.36,CSNK1A1:0.43|CSNK1D:0.36|CSNK2A1:0.34|CSNK1E:0.33|CSNK1A1L:0.32,4,CSNK1A1|CSNK1D|CSNK2A1|CSNK1E,Adipose|Liver|Thyroid,false
+site_high_very_high,B,ARNT,P27540,,,,,,,,,,,S77,S,77,high,2.46,0.7,0.69,CSNK2A1:0.70|CSNK2A3:0.69|CSNK2A2:0.66|ADRBK1:0.08|PRKCZ:0.07,3,CSNK2A1|CSNK2A2|PRKCZ,Adipose|Liver|Thyroid,false
+site_high_very_high,B,ARNT,P27540,,,,,,,,,,,S82,S,82,high,2.67,0.46,0.37,CSNK2A1:0.46|CSNK2A2:0.37|CSNK2A3:0.36|ADRBK1:0.31|CSNK1D:0.27,3,CSNK2A1|CSNK2A2|CSNK1D,Adipose|Liver|Thyroid,false
+site_high_very_high,B,ARNT,P27540,,,,,,,,,,,S271,S,271,high,2.32,0.47,0.43,AKT1:0.47|AKT2:0.43|AKT3:0.31|SGK1:0.22|CAMK2A:0.17,4,AKT1|AKT2|AKT3|SGK1,Adipose|Liver|Thyroid,false
+site_high_very_high,B,ARNT,P27540,,,,,,,,,,,T686,T,686,high,2.5,0.34,0.3,PRKAA1:0.34|MAPK8:0.30|MAPK14:0.28|PRKAA2:0.27|MAPK11:0.27,5,PRKAA1|MAPK8|MAPK14|PRKAA2|MAPK11,Adipose|Liver|Thyroid,false
+gene_summary,B,HIF1A,Q16665,826,144,22,6,11,5,0,0.272727,0.227273,0.605327,,,,,,,,,,,,
+site_high_very_high,B,HIF1A,Q16665,,,,,,,,,,,S551,S,551,high,2.29,0.46,0.32,CSNK2A1:0.46|ATR:0.32|ATM:0.24|PRKDC:0.22|MAPK8:0.21,5,CSNK2A1|ATR|ATM|PRKDC|MAPK8,Adipose|Liver|Thyroid,false
+site_high_very_high,B,HIF1A,Q16665,,,,,,,,,,,T555,T,555,high,2.57,0.54,0.42,CSNK2A1:0.54|CSNK2A2:0.42|CSNK2A3:0.41|ATR:0.27|PRKCI:0.18,4,CSNK2A1|CSNK2A2|ATR|PRKCI,Adipose|Liver|Thyroid,false
+site_high_very_high,B,HIF1A,Q16665,,,,,,,,,,,S576,S,576,high,2.65,0.39,0.34,CAMK2A:0.39|CAMK2B:0.34|IKBKB:0.31|PLK1:0.29|TBK1:0.27,4,CAMK2B|IKBKB|PLK1|TBK1,Adipose|Liver|Thyroid,false
+site_high_very_high,B,HIF1A,Q16665,,,,,,,,,,,S668,S,668,high,2.32,0.39,0.38,CDK1:0.39|CDK2:0.38|CDK5:0.37|CDK9:0.24|CDK3:0.23,5,CDK1|CDK2|CDK5|CDK9|CDK3,Adipose|Liver|Thyroid,false
+site_high_very_high,B,HIF1A,Q16665,,,,,,,,,,,S696,S,696,high,2.45,0.52,0.49,ATR:0.52|ATM:0.49|PRKDC:0.47|CHEK2:0.27|SMG1:0.18,5,ATR|ATM|PRKDC|CHEK2|SMG1,Adipose|Liver|Thyroid,false
+gene_summary,C,PFKFB3,Q16875,520,64,15,5,7,2,1,0.333333,0.2,0.576923,,,,,,,,,,,,
+site_high_very_high,C,PFKFB3,Q16875,,,,,,,,,,,S22,S,22,very high,3.01,0.45,0.41,PRKACB:0.45|PRKACG:0.41|PRKACA:0.39|AURKB:0.29|PRKCD:0.28,3,PRKACB|PRKACA|PRKCD,Adipose|Liver|Thyroid,false
+site_high_very_high,C,PFKFB3,Q16875,,,,,,,,,,,T129,T,129,high,2.67,0.41,0.33,PRKCA:0.41|PRKCB:0.33|PRKCD:0.29|PRKCG:0.28|PRKCE:0.26,4,PRKCA|PRKCB|PRKCD|PRKCE,Adipose|Liver|Thyroid,false
+site_high_very_high,C,PFKFB3,Q16875,,,,,,,,,,,S461,S,461,high,2.51,0.45,0.42,PRKACB:0.45|PRKACA:0.42|PRKG1:0.28|PRKX:0.25|PRKD1:0.24,5,PRKACB|PRKACA|PRKG1|PRKX|PRKD1,Adipose|Liver|Thyroid,false
+gene_summary,C,HK2,P52789,917,94,14,3,5,4,2,0.214286,0.428571,0.654308,,,,,,,,,,,,
+site_high_very_high,C,HK2,P52789,,,,,,,,,,,S122,S,122,high,2.31,0.37,0.34,AURKB:0.37|AURKA:0.34|NEK2:0.29|AURKC:0.28|PAK1:0.25,3,AURKA|AURKC|PAK1,Adipose|Thyroid,false
+site_high_very_high,C,HK2,P52789,,,,,,,,,,,S166,S,166,high,2.44,0.51,0.49,NEK6:0.51|NEK7:0.49|PLK1:0.40|NEK2:0.22|PRKCI:0.18,4,NEK6|NEK7|PLK1|PRKCI,Adipose|Thyroid,false
+site_high_very_high,C,HK2,P52789,,,,,,,,,,,S340,S,340,high,2.63,0.46,0.42,CSNK2A1:0.46|CSNK2A2:0.42|CSNK2A3:0.40|PLK1:0.36|PLK3:0.27,4,CSNK2A1|CSNK2A2|PLK1|PLK3,Adipose|Thyroid,false
+site_high_very_high,C,HK2,P52789,,,,,,,,,,,T409,T,409,high,2.39,0.47,0.4,AURKB:0.47|AURKC:0.40|AURKA:0.35|AKT1:0.34|AKT2:0.30,4,AURKC|AURKA|AKT1|AKT2,Adipose|Thyroid,false
+site_high_very_high,C,HK2,P52789,,,,,,,,,,,S415,S,415,very high,3.49,0.43,0.43,PRKCI:0.43|PRKCZ:0.43|PRKCA:0.42|STK4:0.37|PRKCE:0.36,5,PRKCI|PRKCZ|PRKCA|STK4|PRKCE,Adipose|Thyroid,false
+site_high_very_high,C,HK2,P52789,,,,,,,,,,,T473,T,473,very high,3.13,0.46,0.43,AKT1:0.46|PIM1:0.43|AKT2:0.41|AKT3:0.35|PIM3:0.31,5,AKT1|PIM1|AKT2|AKT3|PIM3,Adipose|Thyroid,false
+gene_summary,C,LDHA,P00338,332,38,24,7,12,1,4,0.291667,0.208333,1.506024,,,,,,,,,,,,
+site_high_very_high,C,LDHA,P00338,,,,,,,,,,,T3,T,3,very high,3.57,0.45,0.43,STK4:0.45|PRKCA:0.43|STK3:0.41|MAP3K7:0.40|PRKCB:0.37,5,STK4|PRKCA|STK3|MAP3K7|PRKCB,Adipose|Liver|Thyroid,false
+site_high_very_high,C,LDHA,P00338,,,,,,,,,,,S161,S,161,very high,2.78,0.47,0.38,PIM1:0.47|PRKAA1:0.38|PIM2:0.37|PIM3:0.31|PRKAA2:0.27,5,PIM1|PRKAA1|PIM2|PIM3|PRKAA2,Adipose|Liver|Thyroid,false
+site_high_very_high,C,LDHA,P00338,,,,,,,,,,,S167,S,167,very high,3.16,0.39,0.35,PRKCA:0.39|PRKCZ:0.35|PRKCD:0.34|PRKCI:0.34|PRKCB:0.33,5,PRKCA|PRKCZ|PRKCD|PRKCI|PRKCB,Adipose|Liver|Thyroid,false
+site_high_very_high,C,LDHA,P00338,,,,,,,,,,,S274,S,274,very high,3,0.48,0.47,PIM1:0.48|PRKAA1:0.47|PIM2:0.32|PRKAA2:0.28|PIM3:0.28,5,PIM1|PRKAA1|PIM2|PRKAA2|PIM3,Adipose|Liver|Thyroid,false
+site_high_very_high,C,LDHA,P00338,,,,,,,,,,,T275,T,275,high,2.64,0.42,0.4,STK4:0.42|STK3:0.40|PRKAA1:0.35|PRKAA2:0.28|CHEK1:0.27,5,STK4|STK3|PRKAA1|PRKAA2|CHEK1,Adipose|Liver|Thyroid,false
+gene_summary,C,SLC16A1,P53985,500,59,9,0,4,3,2,0,0.555556,1,,,,,,,,,,,,
+site_high_very_high,C,SLC16A1,P53985,,,,,,,,,,,S213,S,213,high,2.42,0.34,0.32,PRKACB:0.34|PRKCA:0.32|PRKACA:0.31|CSNK1A1:0.25|GRK1:0.23,5,PRKACB|PRKCA|PRKACA|CSNK1A1|GRK1,Adipose|Liver|Thyroid,false
+site_high_very_high,C,SLC16A1,P53985,,,,,,,,,,,T231,T,231,high,2.66,0.42,0.39,CSNK1D:0.42|ADRBK1:0.39|CSNK1A1:0.39|CSNK1E:0.37|ADRBK2:0.26,3,CSNK1D|CSNK1A1|CSNK1E,Adipose|Liver|Thyroid,false
+site_high_very_high,C,SLC16A1,P53985,,,,,,,,,,,T466,T,466,very high,3.93,0.6,0.56,ADRBK1:0.60|ADRBK2:0.56|GRK7:0.53|CSNK2A1:0.44|GRK5:0.43,2,CSNK2A1|GRK5,Adipose|Liver|Thyroid,false
+site_high_very_high,C,SLC16A1,P53985,,,,,,,,,,,S467,S,467,very high,2.96,0.51,0.44,ADRBK1:0.51|CAMK2A:0.44|ADRBK2:0.42|CAMK2B:0.35|PLK1:0.30,2,CAMK2B|PLK1,Adipose|Liver|Thyroid,false
+site_high_very_high,C,SLC16A1,P53985,,,,,,,,,,,S498,S,498,high,2.38,0.33,0.29,MAPK1:0.33|MAPK3:0.29|MAPK8:0.26|MAPK14:0.26|MAPK13:0.24,5,MAPK1|MAPK3|MAPK8|MAPK14|MAPK13,Adipose|Liver|Thyroid,false
+gene_summary,C,EP300,Q09472,2414,318,67,10,46,9,2,0.149254,0.164179,0.455675,,,,,,,,,,,,
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,S24,S,24,high,2.58,0.4,0.36,CAMK2A:0.40|CAMK2B:0.36|CAMK2G:0.27|CAMK2D:0.27|CSNK1D:0.25,4,CAMK2B|CAMK2G|CAMK2D|CSNK1D,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,S89,S,89,very high,4.48,0.56,0.49,PRKAA1:0.56|PRKAA2:0.49|MARK2:0.47|MARK1:0.45|MARK3:0.45,5,PRKAA1|PRKAA2|MARK2|MARK1|MARK3,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,S214,S,214,high,2.3,0.35,0.29,PRKAA1:0.35|SIK2:0.29|PRKAA2:0.28|STK32B:0.23|IKBKB:0.20,5,PRKAA1|SIK2|PRKAA2|STK32B|IKBKB,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,T258,T,258,high,2.73,0.56,0.53,ATM:0.56|ATR:0.53|PRKDC:0.51|SMG1:0.38|MAP3K11:0.19,5,ATM|ATR|PRKDC|SMG1|MAP3K11,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,T317,T,317,high,2.34,0.35,0.32,MAPK13:0.35|MAPK8:0.32|MAPK1:0.30|MAPK9:0.28|MAPK3:0.25,5,MAPK13|MAPK8|MAPK1|MAPK9|MAPK3,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,T885,T,885,high,2.42,0.39,0.35,MAPK3:0.39|MAPK1:0.35|DYRK2:0.31|MAPK8:0.29|MAPK13:0.22,5,MAPK3|MAPK1|DYRK2|MAPK8|MAPK13,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,T1010,T,1010,high,2.4,0.57,0.47,CSNK2A1:0.57|CSNK2A3:0.47|CSNK2A2:0.42|CDC7:0.22|ADRBK1:0.22,3,CSNK2A1|CSNK2A2|CDC7,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,T1035,T,1035,high,2.7,0.52,0.49,ATR:0.52|ATM:0.49|PRKDC:0.45|GSK3B:0.32|SMG1:0.28,5,ATR|ATM|PRKDC|GSK3B|SMG1,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,S1044,S,1044,very high,2.93,0.42,0.37,PRKCA:0.42|PRKCE:0.37|PRKCD:0.33|PRKCZ:0.32|PRKCI:0.30,5,PRKCA|PRKCE|PRKCD|PRKCZ|PRKCI,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,T1724,T,1724,high,2.31,0.59,0.54,ATM:0.59|ATR:0.54|PRKDC:0.53|SMG1:0.32|STK32C:0.08,5,ATM|ATR|PRKDC|SMG1|STK32C,Adipose|Liver|Thyroid,false
+site_high_very_high,C,EP300,Q09472,,,,,,,,,,,S1730,S,1730,high,2.35,0.35,0.29,PRKCA:0.35|PRKCD:0.29|NEK2:0.25|PRKCQ:0.24|PRKCB:0.23,4,PRKCA|PRKCD|PRKCQ|PRKCB,Adipose|Liver|Thyroid,false
+gene_summary,C,HDAC1,Q13547,482,47,17,4,7,2,4,0.235294,0.352941,1.244813,,,,,,,,,,,,
+site_high_very_high,C,HDAC1,Q13547,,,,,,,,,,,T277,T,277,very high,4.22,0.54,0.5,STK3:0.54|STK4:0.50|TNIK:0.46|MAP4K4:0.43|NRK:0.40,4,STK3|STK4|TNIK|MAP4K4,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC1,Q13547,,,,,,,,,,,T304,T,304,very high,4.11,0.55,0.53,STK3:0.55|STK4:0.53|PRKCA:0.41|PRKCD:0.40|TNIK:0.40,5,STK3|STK4|PRKCA|PRKCD|TNIK,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC1,Q13547,,,,,,,,,,,S393,S,393,very high,2.87,0.71,0.7,CSNK2A1:0.71|CSNK2A2:0.70|CSNK2A3:0.69|PLK3:0.35|PLK1:0.18,4,CSNK2A1|CSNK2A2|PLK3|PLK1,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC1,Q13547,,,,,,,,,,,S409,S,409,high,2.35,0.47,0.45,PIM1:0.47|AKT1:0.45|CAMK2A:0.31|PIM2:0.28|AKT2:0.20,4,PIM1|AKT1|PIM2|AKT2,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC1,Q13547,,,,,,,,,,,S421,S,421,very high,3,0.73,0.71,CSNK2A1:0.73|CSNK2A3:0.71|CSNK2A2:0.70|PLK3:0.26|CDC7:0.19,4,CSNK2A1|CSNK2A2|PLK3|CDC7,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC1,Q13547,,,,,,,,,,,S423,S,423,high,2.59,0.71,0.68,CSNK2A1:0.71|CSNK2A3:0.68|CSNK2A2:0.67|CDC7:0.35|ATR:0.05,4,CSNK2A1|CSNK2A2|CDC7|ATR,Adipose|Liver|Thyroid,false
+gene_summary,C,HDAC3,O15379,428,40,5,1,1,1,2,0.2,0.6,0.700935,,,,,,,,,,,,
+site_high_very_high,C,HDAC3,O15379,,,,,,,,,,,S374,S,374,very high,3.09,0.48,0.45,HIPK2:0.48|HIPK1:0.45|HIPK3:0.36|DYRK1A:0.29|DYRK2:0.29,5,HIPK2|HIPK1|HIPK3|DYRK1A|DYRK2,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC3,O15379,,,,,,,,,,,S405,S,405,high,2.63,0.43,0.43,CSNK1D:0.43|CSNK1A1:0.43|CSNK2A1:0.41|CSNK2A2:0.28|CSNK2A3:0.28,4,CSNK1D|CSNK1A1|CSNK2A1|CSNK2A2,Adipose|Liver|Thyroid,false
+site_high_very_high,C,HDAC3,O15379,,,,,,,,,,,S424,S,424,very high,4.65,0.68,0.66,CSNK2A1:0.68|CSNK2A3:0.66|CSNK2A2:0.66|CSNK1D:0.63|CSNK1A1:0.60,4,CSNK2A1|CSNK2A2|CSNK1D|CSNK1A1,Adipose|Liver|Thyroid,false
