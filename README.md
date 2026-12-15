@@ -1,8 +1,15 @@
-# exposome-mixtures-public (`v0.2.0`)
+# exposome-mixtures-public (`v0.3.1`; empirical core sealed at `v0.2.0`)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![EXP-2B data: CC BY-NC 4.0](https://img.shields.io/badge/EXP--2B%20data-CC%20BY--NC%204.0-lightgrey.svg)](EXP2B_README.md)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB.svg)](pyproject.toml)
-[![Version 0.2.0](https://img.shields.io/badge/version-0.2.0-0072B2.svg)](pyproject.toml)
+[![Version 0.3.1](https://img.shields.io/badge/version-0.3.1-0072B2.svg)](pyproject.toml)
+
+> **Release status (`v0.3.1`, `2026-12-15`).** `EXP-1`, `EXP-2`, `EXP-3`, `PREREGISTRATION_LOCK.sha256` (`30/30`, `e32c2e86fd1dbd74...`), all `results/`, `tables/Table*`, and `figures/Fig1–5` are **byte-identical to `v0.2.0`**. `v0.3.0` added **`EXP-2B`**, a post-hoc, exploratory AlphaFold Kinome Ser/Thr structural stress test restricted to the same preregistered 16-gene `EXP-2` panel (see [`EXP2B_README.md`](EXP2B_README.md)); it is not preregistered and changes no sealed result. `v0.3.1` amends publication metadata only (single-author alignment across `README.md`, `DATA_AVAILABILITY.md`, `CITATION.cff`, `.zenodo.json`, `pyproject.toml`, the workbook index sheet) and is documented in [`CHANGELOG_v0.3.1.md`](CHANGELOG_v0.3.1.md) and chained in `MANIFIESTO_SHA256_v0.3.1.json`.
+>
+> **Dual licence:** code = **MIT** ([`LICENSE`](LICENSE)). Files derived from AlphaFold Kinome (EMBL-EBI / Google DeepMind) — `data/curated/exp2b_afk_snapshot_v0.3.0.json`, `tables/Table_S7_EXP2B_Kinome_Audit.csv`, `figures/Fig6_EXP2B_Kinome_StressTest.{png,pdf}`, `outputs/exp2b_kinome_summary.json`, `outputs/EXP2B_MANUSCRIPT_INTEGRATION_BRIEF.md` — are **CC BY-NC 4.0, non-commercial academic research use only** (<https://alphafold.ebi.ac.uk/terms>). The MIT licence does not relicense them.
+>
+> **Preprint caveat:** `EXP-2B` relies on the AlphaFold Kinome resource described in Basu et al. (2026), a *bioRxiv* preprint (`2026.12.10.772706`) that has **not been certified by peer review**.
 
 **In Vitro Bioassay Filtering, High-Throughput Toxicokinetics, and Cross-Cycle NHANES Evaluation of 27-Chemical Mixtures in Human Adults**
 
@@ -70,7 +77,10 @@ exposome-mixtures-public/
 ├── tests/                      # Automated hygiene, OOXML .xlsx, EXP-1/2/3, and UTC chain tests
 ├── DATA_AVAILABILITY.md        # Complete raw manifest catalog (137 files), URLs, licenses, and attributions
 ├── CITATION.cff / .zenodo.json # Archival citation metadata (incl. ORCID)
-└── MANIFIESTO_SHA256.json      # Deterministic Merkle root over all versioned files
+├── MANIFIESTO_SHA256.json      # v0.2.0 Merkle root (sealed core; unmodified)
+├── MANIFIESTO_SHA256_v0.3.0.json  # EXP-2B additive manifest (chained to v0.2.0)
+├── MANIFIESTO_SHA256_v0.3.1.json  # v0.3.1 release manifest (chained; ledger of metadata-only amendments)
+└── CHANGELOG_v0.3.1.md         # metadata-only changes in v0.3.1
 ```
 
 ---
@@ -110,11 +120,11 @@ To re-run raw-data ingestion and estimation from scratch in a separate working d
 
 ## Citation, Authors & License
 
-- **Authors:** Jorge Luis Estrada-Cendón\*, Sergio Esteban-Martínez, Mario González-Jiménez
+- **Author:** Jorge Luis Estrada-Cendón\* (sole author)
 - **Affiliation:** Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico
-- **ORCIDs:** Jorge Luis Estrada-Cendón ([`0009-0005-2096-7475`](https://orcid.org/0009-0005-2096-7475)); Sergio Esteban-Martínez (`[INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD]`); Mario González-Jiménez ([`0009-0004-0854-8617`](https://orcid.org/0009-0004-0854-8617))
+- **ORCID:** Jorge Luis Estrada-Cendón ([`0009-0005-2096-7475`](https://orcid.org/0009-0005-2096-7475))
 - **Corresponding Author:** Jorge Luis Estrada-Cendón (`nodobioo@gmail.com`)
-- **Author Contributions (CRediT):** **JLEC:** Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Project administration, Writing – original draft, Writing – review and editing. **SEM:** Investigation, Validation, Writing – review and editing. **MGJ:** Investigation, Validation, Writing – review and editing.
+- **Author Contributions (CRediT):** **JLEC (sole author):** Conceptualization, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Visualization, Project administration, Writing – original draft, Writing – review and editing.
 - **Target Journal:** *Archives of Toxicology* (Springer Nature)
-- **Code License:** MIT License (`LICENSE`). Public source datasets retain their respective open licenses and disclaimers (see [`DATA_AVAILABILITY.md`](DATA_AVAILABILITY.md)).
+- **Code License:** MIT License (`LICENSE`). `EXP-2B` AlphaFold Kinome derivatives: CC BY-NC 4.0 (non-commercial research use only; see above and [`DATA_AVAILABILITY_EXP2B_v0.3.0.md`](DATA_AVAILABILITY_EXP2B_v0.3.0.md)). Public source datasets retain their respective open licenses and disclaimers (see [`DATA_AVAILABILITY.md`](DATA_AVAILABILITY.md)).
 - **Funding:** This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.

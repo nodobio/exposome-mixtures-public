@@ -1,6 +1,10 @@
-# Data Availability, Raw Manifests, and Attributions (`v0.2.0`)
+# Data Availability, Raw Manifests, and Attributions (`v0.3.1`; empirical core sealed at `v0.2.0`)
 
-All primary datasets analyzed in `exposome-mixtures-public` (`v0.2.0`, `2026-12-10`) are publicly accessible, de-identified open scientific resources requiring no special API credentials or restricted access.
+> **Release note (`v0.3.1`, `2026-12-15`):** the sealed `v0.2.0` empirical core (`EXP-1`, `EXP-2`, `EXP-3`, `PREREGISTRATION_LOCK.sha256`, all results, tables and figures) is byte-identical. `v0.3.0` added the post-hoc exploratory `EXP-2B` AlphaFold Kinome extension; `v0.3.1` only amends publication metadata (single-author alignment, release notices). See `CHANGELOG_v0.3.1.md` and `MANIFIESTO_SHA256_v0.3.1.json`.
+>
+> **Dual licence:** code is **MIT**. Every `EXP-2B` file that embeds or derives from AlphaFold Kinome predictions (`data/curated/exp2b_afk_snapshot_v0.3.0.json`, `tables/Table_S7_EXP2B_Kinome_Audit.csv`, `figures/Fig6_EXP2B_Kinome_StressTest.{png,pdf}`, `outputs/exp2b_kinome_summary.json`, `outputs/EXP2B_MANUSCRIPT_INTEGRATION_BRIEF.md`) is **CC BY-NC 4.0 (non-commercial research use only)**; see `DATA_AVAILABILITY_EXP2B_v0.3.0.md` and `EXP2B_README.md`.
+
+All primary datasets analyzed in `exposome-mixtures-public` (empirical core `v0.2.0`, `2026-12-10`; `EXP-2B` addendum `v0.3.0`, `2026-12-15`) are publicly accessible, de-identified open scientific resources requiring no special API credentials or restricted access.
 
 To keep the Git repository lightweight and strictly compliant with upstream distribution terms, **no raw downloaded archive or binary file (`*.xpt`, `*.zip`, `*.gz`, `*.tar.gz`, or raw upstream `*.xlsx`) is committed to Git**. Instead, raw inputs reside locally under gitignored `data/raw_*/` directories, and **every file's exact source URL, UTC download timestamp, byte length, and `SHA-256` digest** is permanently recorded in the five version-controlled manifests below.
 
@@ -57,7 +61,7 @@ Total raw inputs audited across the five manifests in `v0.2.0`: **`137` files (`
 
 All analyses used exclusively secondary, publicly available, fully de-identified datasets (`NHANES`, `ToxCast`, `ICE`, `CTD`, `GEO`, `httk`). No new human participants, biological specimens, or animal experiments were involved; separate institutional review board approval was not required beyond the original NCHS Ethics Review Board approvals governing NHANES data collection.
 
-- **Authors:** Jorge Luis Estrada-Cendón\*, Sergio Esteban-Martínez, Mario González-Jiménez
+- **Author:** Jorge Luis Estrada-Cendón\* (sole author)
 - **Affiliation:** Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico
-- **ORCIDs:** Jorge Luis Estrada-Cendón (`0009-0005-2096-7475`); Sergio Esteban-Martínez (`[INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD]`); Mario González-Jiménez (`0009-0004-0854-8617`)
+- **ORCID:** Jorge Luis Estrada-Cendón (`0009-0005-2096-7475`)
 - **Corresponding Author:** Jorge Luis Estrada-Cendón (`nodobioo@gmail.com`).

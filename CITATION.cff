@@ -1,24 +1,16 @@
 cff-version: 1.2.0
 title: "In Vitro Bioassay Filtering, High-Throughput Toxicokinetics, and Cross-Cycle NHANES Evaluation of 27-Chemical Mixtures in Human Adults"
-message: "If you use this software or reproducible workflow, please cite it using the metadata below."
+message: "If you use this software or reproducible workflow (release v0.3.1: sealed v0.2.0 core plus post-hoc exploratory EXP-2B), please cite it using the metadata below. Code is licensed under MIT; EXP-2B derivatives of AlphaFold Kinome (EMBL-EBI / Google DeepMind) are strictly CC BY-NC 4.0 (non-commercial research use only)."
 type: software
 license: MIT
-version: 0.2.0
-date-released: "2026-12-10"
+version: 0.3.1
+date-released: "2026-12-15"
 authors:
   - family-names: "Estrada-Cendón"
     given-names: "Jorge Luis"
     orcid: "https://orcid.org/0009-0005-2096-7475"
     affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
     email: "nodobioo@gmail.com"
-  - family-names: "Esteban-Martínez"
-    given-names: "Sergio"
-    orcid: "[INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD]"
-    affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
-  - family-names: "González-Jiménez"
-    given-names: "Mario"
-    orcid: "https://orcid.org/0009-0004-0854-8617"
-    affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
 keywords:
   - exposome
   - chemical mixtures
@@ -31,3 +23,5 @@ keywords:
   - bioactivity-to-exposure ratio
   - endocrine disrupting chemicals
   - pesticides
+  - AlphaFold Kinome
+  - Ser/Thr phosphorylation

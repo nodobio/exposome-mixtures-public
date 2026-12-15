@@ -2784,13 +2784,11 @@ def build_supplementary_excel_workbook(
         ("Article Title", ARTICLE_TITLE),
         ("Journal", TARGET_JOURNAL),
         ("Electronic Supplementary Material", "Online Resource 2 (tables/Supplementary_Tables_S1-S6.xlsx)"),
-        ("Authors", f"{AUTHOR_NAME}*; Sergio Esteban-Martínez; Mario González-Jiménez"),
+        ("Authors", f"{AUTHOR_NAME}*"),
         ("Affiliation", AUTHOR_AFFILIATION),
         (
             "ORCIDs",
-            f"{AUTHOR_NAME}: https://orcid.org/{AUTHOR_ORCID} | "
-            "Sergio Esteban-Martínez: [INSERT_SERGIO_ESTEBAN_ORCID_BEFORE_UPLOAD] | "
-            "Mario González-Jiménez: https://orcid.org/0009-0004-0854-8617",
+            f"{AUTHOR_NAME}: https://orcid.org/{AUTHOR_ORCID}",
         ),
         ("Corresponding Author", f"{AUTHOR_NAME} ({AUTHOR_EMAIL})"),
         ("Dataset / Code Version", "exposome-mixtures-public v0.2.0 (2026-12-10; SEED = 20261208)"),

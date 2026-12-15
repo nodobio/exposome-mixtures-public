@@ -1,0 +1,156 @@
+{
+  "authorship": "MODO_AUTORIA=AUTOR_UNICO: Jorge Luis Estrada-Cendón (ORCID 0009-0005-2096-7475)",
+  "catalog_merkle_sha256": "f640abe07d39a014a7aec8cb0307375f10604d55ffd2c9a435c98d8231446fb2",
+  "excludes": [
+    "MANIFIESTO_SHA256_v0.3.1.json",
+    ".git/",
+    ".venv/",
+    "data/raw_*/",
+    "__pycache__/"
+  ],
+  "file_count": 4,
+  "files": [
+    {
+      "bytes": 4047,
+      "relative_path": "CHANGELOG_v0.3.1.md",
+      "sha256": "aa4080054292fbb26e945277a8a863dc5770f3938cf6c05092c86be681f23e43"
+    },
+    {
+      "bytes": 1329,
+      "relative_path": "CITATION_v0.3.0.cff",
+      "sha256": "0222a9113928712cf1ee4e27a845d995b67eb0d1b2d85ffdf16076cccaac9f68"
+    },
+    {
+      "bytes": 6953,
+      "relative_path": "scripts/05_seal_release_v031.py",
+      "sha256": "1bc8b313753709e1bc91a89bdaf01a45e132720945cab4c4b9f9e722e181ac29"
+    },
+    {
+      "bytes": 9372,
+      "relative_path": "tests/test_v031_release.py",
+      "sha256": "c9da240ffb4d2a6ab5958338091ac10cf066869043a2590d337854bbe2f04b2d"
+    }
+  ],
+  "generated_utc": "2026-12-15T20:08:28.876411Z",
+  "licenses": {
+    "alphafold_kinome_derived_data": "CC BY-NC 4.0 (non-commercial research use only)",
+    "alphafold_kinome_terms_url": "https://alphafold.ebi.ac.uk/terms",
+    "code": "MIT",
+    "epsd_phosphosite_catalogue_url": "https://epsd.biocuckoo.cn/",
+    "gtex": "GTEx Portal open-access median-expression summaries (https://gtexportal.org/home/license)",
+    "separation_statement": "Repository code is MIT. Every file that embeds or derives from AlphaFold Kinome predictions (snapshot, Table S7, Fig6, summary JSON, brief) is a CC BY-NC 4.0 derivative restricted to non-commercial research use; the MIT licence does not relicense those derivatives.",
+    "uniprot_data": "CC BY 4.0 (https://www.uniprot.org/help/license)"
+  },
+  "previous_manifests": [
+    {
+      "catalog_merkle_sha256": "545745a6c07fbb95ef6ab43f2e9512480559df7b775e2401a7745b7a76146295",
+      "file": "MANIFIESTO_SHA256.json",
+      "file_sha256": "43cd15ffe76787939a69bf4f731fd0d6d7437eba81572b86e359a8b222ca6462",
+      "preregistration_lock_entries_verified": 30,
+      "preregistration_lock_sha256": "e32c2e86fd1dbd74a62ebe75c67f1da06ddbeafaa81ef1bcf96391745fb87c74"
+    },
+    {
+      "catalog_merkle_sha256": "8a0b1416a4161ad41fc0c2ca558a59c05b004e74795963b4cb5d6a26397e6f46",
+      "file": "MANIFIESTO_SHA256_v0.3.0.json",
+      "file_sha256": "8d986fbb88c1c939f6d977764933111f5051ca3ce76be18a791b9b57b17444a2"
+    }
+  ],
+  "release": "v0.3.1",
+  "scope": "metadata-only release: lists ONLY files introduced by v0.3.1; amended v0.2.0/v0.3.0 files are recorded in the two amendment ledgers (origin SHA-256 = original seal); no empirical artefact changed",
+  "seed": 20261208,
+  "total_bytes": 21701,
+  "v020_entries_byte_identical": 89,
+  "v020_entries_total": 97,
+  "v020_metadata_amendments": [
+    {
+      "change": "single creator; version 0.3.1; EXP-2B and dual-licence description",
+      "origin_bytes": 1835,
+      "origin_sha256": "472464876f615398e9d5f458fece5659c8a4fa1ac21cc95111fd7fa4acff0ab0",
+      "relative_path": ".zenodo.json",
+      "v031_bytes": 1699,
+      "v031_sha256": "f1a23f8410d519074d33eb9c5f1366544d946db117b692571c770eed13905302"
+    },
+    {
+      "change": "single author; version 0.3.1; dual-licence message; AlphaFold Kinome keywords",
+      "origin_bytes": 1358,
+      "origin_sha256": "06886e36d7e0782fd4906e1c823abceb2b70a96841cdb172474181c631dc2c09",
+      "relative_path": "CITATION.cff",
+      "v031_bytes": 1135,
+      "v031_sha256": "bc67e774e3f154677befbf504173c6b10e6990f14dbc38ba99d5f3dabf4ecb96"
+    },
+    {
+      "change": "single-author alignment; v0.3.1 release and dual-licence notice",
+      "origin_bytes": 10327,
+      "origin_sha256": "76bd221174278ac78c415842ba5cd58569f09829d8b5b8115a07a6d7d0c106c3",
+      "relative_path": "DATA_AVAILABILITY.md",
+      "v031_bytes": 11134,
+      "v031_sha256": "b8b52e34f62d5d32d8979d250761b5c41602d9625f21ab8b0564ad9b008d9a69"
+    },
+    {
+      "change": "single-author alignment; v0.3.1 release, dual-licence and preprint notices",
+      "origin_bytes": 21844,
+      "origin_sha256": "493cc945df13f5eccff43b05e9569b5627b9040f2a39e4ddb87838c7a5aa04d1",
+      "relative_path": "README.md",
+      "v031_bytes": 23610,
+      "v031_sha256": "e7f200c47b88ba96eb671481558cac76d8a17b525f083d2087766f533d99486b"
+    },
+    {
+      "change": "single author; version 0.3.1",
+      "origin_bytes": 1689,
+      "origin_sha256": "5b4c492171b076333de444f8b54e50ea4067307d484247f49cbcd76d14e264f3",
+      "relative_path": "pyproject.toml",
+      "v031_bytes": 1603,
+      "v031_sha256": "f5336dd7a7e864d06c99c44fce11d0556589e9cac835bfc92a1ff0d81288ffeb"
+    },
+    {
+      "change": "workbook README_Index Authors/ORCIDs strings only (single author)",
+      "origin_bytes": 125022,
+      "origin_sha256": "3c82237ea640e86b2331d9644b6fd08d1f7ed1415e71fb70717605609712aed7",
+      "relative_path": "src/exposome_mixtures/plotting/tables.py",
+      "v031_bytes": 124802,
+      "v031_sha256": "9081728bf1658fdf083ff9e3a6c81cbd301f161abeb390e12597d1d79ee4e1cb"
+    },
+    {
+      "change": "README_Index Authors/ORCIDs cells only (single author); data sheets untouched",
+      "origin_bytes": 103682,
+      "origin_sha256": "15922f06331fda216107646ec85ad53adcffb2fec1890a8c6cd22bf570bb1b73",
+      "relative_path": "tables/Supplementary_Tables_S1-S6.xlsx",
+      "v031_bytes": 103583,
+      "v031_sha256": "cec645863812f2bf64dda10455b24fcd33974d9fbfa2115bf6af4d5bf95ae6a4"
+    },
+    {
+      "change": "manifest-integrity test accepts only ledgered, allow-listed metadata amendments; no check removed",
+      "origin_bytes": 17750,
+      "origin_sha256": "a5b4428490d296530bad9daf5627573e43a5f478194420081a5dbee47439d52d",
+      "relative_path": "tests/test_public_hygiene.py",
+      "v031_bytes": 18691,
+      "v031_sha256": "5c6915b5f9b60ec525cffae02dd914dd559d3f9eb2bbb7eba14cdd98ad83f22b"
+    }
+  ],
+  "v030_amendments": [
+    {
+      "change": "anti-data-fishing scope statement, preprint caveat, v0.3.1 immutability wording",
+      "origin_bytes": 5180,
+      "origin_sha256": "21eb56a41b8f661a88b88874b41d60d33b0a75a6991adec295b7526c4b6b4167",
+      "relative_path": "EXP2B_README.md",
+      "v031_bytes": 6394,
+      "v031_sha256": "224bc09c52e46c165f05c47d69a756e20be87f79ac67b7ec4b5f0fe542619c5f"
+    },
+    {
+      "change": "verify_v020_sealed accepts only ledgered, allow-listed metadata amendments",
+      "origin_bytes": 97619,
+      "origin_sha256": "ee19db77d09e7c6fc8292d6788653d2929b46322c0e9363f3d6561fc8508a424",
+      "relative_path": "src/exp2b_alphafold_kinome.py",
+      "v031_bytes": 99730,
+      "v031_sha256": "1034cdf90c5de878dfdb1dd0869c5f713c7b1b8cc59440816bf0e29f25acb057"
+    },
+    {
+      "change": "v0.3.0-manifest test follows the v0.3.1 amendment ledger",
+      "origin_bytes": 20949,
+      "origin_sha256": "d8504f33b25de3ef8fc18c59f2a141734e6bd8b2c8e450087b69bab4d3e8daa7",
+      "relative_path": "tests/test_exp2b_kinome.py",
+      "v031_bytes": 21410,
+      "v031_sha256": "3d007782d02f5b88382f9b69e0f196eee8ec6f810df0a4a234d8eb633d4a6432"
+    }
+  ]
+}

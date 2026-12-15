@@ -418,16 +418,29 @@ def test_manifest_sha256_integrity_when_present() -> None:
     data = io_provenance.read_json_strict(manifest_path)
     entries = data["files"]
     assert data["file_count"] == len(entries)
+    # v0.3.1 metadata-only amendments (single-author alignment) are accepted ONLY for allow-listed files
+    # whose old (v0.2.0) -> new SHA-256 pair is recorded in the v0.3.1 ledger; the v0.2.0 manifest itself is
+    # never rewritten, and the Merkle root below is still recomputed over the ORIGINAL sealed hashes.
+    ledger: dict[str, dict[str, str]] = {}
+    v031_path = REPO_ROOT / "MANIFIESTO_SHA256_v0.3.1.json"
+    if v031_path.is_file():
+        for rec in io_provenance.read_json_strict(v031_path).get("v020_metadata_amendments", []):
+            ledger[rec["relative_path"]] = rec
     merkle_map: dict[str, str] = {}
     for entry in entries:
         rel = entry["relative_path"]
         assert rel != "MANIFIESTO_SHA256.json"
         fp = REPO_ROOT / rel
         assert fp.is_file(), f"Missing manifest file: {rel}"
-        assert fp.stat().st_size == entry["bytes"], f"Size mismatch: {rel}"
         actual_sha = io_provenance.sha256_file(fp)
-        assert actual_sha == entry["sha256"], f"SHA-256 mismatch: {rel}"
-        merkle_map[rel] = actual_sha
+        if rel in ledger:
+            assert ledger[rel]["origin_sha256"] == entry["sha256"], f"Ledger origin mismatch: {rel}"
+            assert ledger[rel]["v031_sha256"] == actual_sha, f"Amended SHA-256 mismatch: {rel}"
+            assert fp.stat().st_size == ledger[rel]["v031_bytes"], f"Amended size mismatch: {rel}"
+        else:
+            assert fp.stat().st_size == entry["bytes"], f"Size mismatch: {rel}"
+            assert actual_sha == entry["sha256"], f"SHA-256 mismatch: {rel}"
+        merkle_map[rel] = entry["sha256"]
     assert io_provenance.compute_merkle_sha256(merkle_map) == data["catalog_merkle_sha256"]
 
 

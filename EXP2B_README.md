@@ -4,6 +4,8 @@
 
 EXP-2B asks one narrow question about the 16-gene EXP-2 panel: *do the Ser/Thr phosphosites of the five CTD survivors (Group A) look structurally more "trustworthy" or kinase-convergent than those of the other eleven genes (Groups B+C), once hub-kinase degree bias is controlled?* It reuses the same audit logic the paper applies to CTD (degree-preserving Curveball nulls, BH-FDR).
 
+**Scope restriction (anti-data-fishing).** `EXP-2B` is deliberately limited to the *same preregistered 16-gene `EXP-2` panel* (5 CTD Curveball survivors vs. 11 non-survivors/depleted/glycolytic genes `[P]`), so that it stays directly comparable with `EXP-2`; no gene, kinase or site was added, dropped or re-selected after seeing results. `EXP-2B` relies on the AlphaFold Kinome resource of Basu et al. (2026), a *bioRxiv* preprint (`2026.12.10.772706`, <https://doi.org/10.64898/2026.12.10.772706>) that is **not yet certified by peer review**, and it does not modify any sealed `EXP-1`/`EXP-2`/`EXP-3` result. Primary tissue-filtered graph: `50` kinases tested (`0/50` significant after Curveball, omnibus `p = 0.556`); `57` without the tissue filter; `33` in the `top3_kinases_per_site` sensitivity.
+
 ## Licence separation (read before reuse)
 
 | Component | Licence |
@@ -54,7 +56,7 @@ pytest -q            # 32 sealed v0.2.0 tests + EXP-2B tests
 
 ## Immutability of `v0.2.0`
 
-The existing `README.md`, `DATA_AVAILABILITY.md`, `CITATION.cff`, `.zenodo.json` and `pyproject.toml` are listed in the sealed `MANIFIESTO_SHA256.json`; they are intentionally **not edited**. All `v0.3.0` documentation therefore lives in the new files above. `EXP-1`, `EXP-2`, `EXP-3`, the preregistration lock and the `v0.2.0` manifest are re-hashed (read-only) at every run and by the test-suite.
+The existing `README.md`, `DATA_AVAILABILITY.md`, `CITATION.cff`, `.zenodo.json` and `pyproject.toml` were listed in the sealed `v0.2.0` `MANIFIESTO_SHA256.json` and were **not** edited by `v0.3.0`. In `v0.3.1` they received a **metadata-only** amendment (single-author alignment, release/licence notices; see `CHANGELOG_v0.3.1.md`). The `v0.2.0` manifest file itself is **never rewritten**: each amended file is recorded in the `v020_metadata_amendments` ledger of `MANIFIESTO_SHA256_v0.3.1.json` (old `v0.2.0` SHA-256 → new SHA-256), the ledger is restricted to a hard-coded allow-list of non-empirical files, and `EXP-1`, `EXP-2`, `EXP-3`, the preregistration lock (`30/30`) and every other `v0.2.0` artefact are still re-hashed against the original `v0.2.0` manifest at every run and by the test-suite.
 
 ## Data sources and tools
 

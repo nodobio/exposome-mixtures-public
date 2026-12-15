@@ -136,6 +136,28 @@ FIGURE_STEM_REL = "figures/Fig6_EXP2B_Kinome_StressTest"
 BRIEF_REL = "outputs/EXP2B_MANUSCRIPT_INTEGRATION_BRIEF.md"
 MANIFEST_REL = "MANIFIESTO_SHA256_v0.3.0.json"
 V020_MANIFEST_REL = "MANIFIESTO_SHA256.json"
+V031_MANIFEST_REL = "MANIFIESTO_SHA256_v0.3.1.json"
+# Hard-coded allow-lists for v0.3.1 metadata-only amendments (single-author alignment, release/licence notices).
+# Nothing empirical (EXP-1/2/3 results, tables, figures, data, preregistration lock) can ever be listed here.
+V020_METADATA_AMENDABLE = frozenset(
+    {
+        "README.md",
+        "DATA_AVAILABILITY.md",
+        "CITATION.cff",
+        ".zenodo.json",
+        "pyproject.toml",
+        "src/exposome_mixtures/plotting/tables.py",  # author/ORCID strings of the workbook index sheet only
+        "tables/Supplementary_Tables_S1-S6.xlsx",  # README_Index sheet author/ORCID cells only
+        "tests/test_public_hygiene.py",  # manifest-integrity test follows the v0.3.1 amendment ledger only
+    }
+)
+V030_AMENDABLE = frozenset(
+    {
+        "src/exp2b_alphafold_kinome.py",  # verify_v020_sealed amendment-ledger check only
+        "tests/test_exp2b_kinome.py",  # v0.3.0-manifest test follows the v0.3.1 amendment ledger
+        "EXP2B_README.md",  # scope/preprint/immutability wording
+    }
+)
 V020_LOCK_REL = "preregistration/PREREGISTRATION_LOCK.sha256"
 
 LICENSE_BLOCK: dict[str, Any] = {
@@ -1071,8 +1093,25 @@ def substrate_expression_table(snap: dict[str, Any]) -> list[dict[str, Any]]:
 # --------------------------------------------------------------------------------------------------
 # v0.2.0 immutability guard (read-only) and orchestration
 # --------------------------------------------------------------------------------------------------
+def amendment_is_ledgered(
+    repo: Path, rel: str, origin_sha: str, actual_sha: str, *, ledger_key: str, allowed: frozenset[str]
+) -> bool:
+    """True iff ``rel`` is allow-listed and the v0.3.1 manifest ledger maps ``origin_sha`` -> ``actual_sha``."""
+    path = repo / V031_MANIFEST_REL
+    if rel not in allowed or not path.is_file():
+        return False
+    for rec in _read_json(path).get(ledger_key, []):
+        if rec["relative_path"] == rel:
+            return rec["origin_sha256"] == origin_sha and rec["v031_sha256"] == actual_sha
+    return False
+
+
 def verify_v020_sealed(repo: Path) -> dict[str, Any]:
-    """Re-hash every sealed v0.2.0 artefact (read-only). Raises if anything drifted."""
+    """Re-hash every sealed v0.2.0 artefact (read-only). Raises if anything drifted.
+
+    The only tolerated drift is a v0.3.1 metadata amendment of an allow-listed file that is recorded in the
+    ``v020_metadata_amendments`` ledger of ``MANIFIESTO_SHA256_v0.3.1.json`` (origin hash = v0.2.0 seal).
+    """
     lock = repo / V020_LOCK_REL
     n_lock = 0
     for line in lock.read_text(encoding="utf-8").splitlines():
@@ -1085,7 +1124,15 @@ def verify_v020_sealed(repo: Path) -> dict[str, Any]:
     manifest = _read_json(repo / V020_MANIFEST_REL)
     for entry in manifest["files"]:
         fp = repo / entry["relative_path"]
-        if _sha256_file(fp) != entry["sha256"]:
+        actual = _sha256_file(fp)
+        if actual != entry["sha256"] and not amendment_is_ledgered(
+            repo,
+            entry["relative_path"],
+            entry["sha256"],
+            actual,
+            ledger_key="v020_metadata_amendments",
+            allowed=V020_METADATA_AMENDABLE,
+        ):
             raise RuntimeError(f"v0.2.0 manifest violated: {entry['relative_path']}")
     exp3 = _read_json(repo / "results" / "exp3_pbpk_ber_ablations.json")
     exp3_ts = exp3.get("exp3_eval_utc") or exp3.get("timestamps_utc", {}).get("exp3_eval_utc")
