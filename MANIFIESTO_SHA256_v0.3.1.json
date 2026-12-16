@@ -1,6 +1,6 @@
 {
-  "authorship": "MODO_AUTORIA=AUTOR_UNICO: Jorge Luis Estrada-Cendón (ORCID 0009-0005-2096-7475)",
-  "catalog_merkle_sha256": "f640abe07d39a014a7aec8cb0307375f10604d55ffd2c9a435c98d8231446fb2",
+  "authorship": "Four authors (canonical): Jorge Luis Estrada-Cendón (corresponding; ORCID 0009-0005-2096-7475), Aldo Cruz-Vázquez, Hiram Torres-Alva, Noelia Monserrat Méndez-García (BUAP, Puebla, Mexico)",
+  "catalog_merkle_sha256": "605e050687b7c67ffeb4fa8ed6a716bf2646932610ba88c9f2c9bea803fbc2e2",
   "excludes": [
     "MANIFIESTO_SHA256_v0.3.1.json",
     ".git/",
@@ -11,27 +11,27 @@
   "file_count": 4,
   "files": [
     {
-      "bytes": 4047,
+      "bytes": 4516,
       "relative_path": "CHANGELOG_v0.3.1.md",
-      "sha256": "aa4080054292fbb26e945277a8a863dc5770f3938cf6c05092c86be681f23e43"
+      "sha256": "d89a5189f5a47e33e6b67c96c16ee39ef508065418f0a1fffc134728dfdf226d"
     },
     {
-      "bytes": 1329,
+      "bytes": 1836,
       "relative_path": "CITATION_v0.3.0.cff",
-      "sha256": "0222a9113928712cf1ee4e27a845d995b67eb0d1b2d85ffdf16076cccaac9f68"
+      "sha256": "92ef8c218b0b3200b03302f05f7ffdf67556048a5ae3fc065b0a0f791e5c0d8f"
     },
     {
-      "bytes": 6953,
+      "bytes": 7339,
       "relative_path": "scripts/05_seal_release_v031.py",
-      "sha256": "1bc8b313753709e1bc91a89bdaf01a45e132720945cab4c4b9f9e722e181ac29"
+      "sha256": "18d066712d949a73bd00fa0a0a51f5e9552811137287e4d24d8d4f657b6cf963"
     },
     {
-      "bytes": 9372,
+      "bytes": 11574,
       "relative_path": "tests/test_v031_release.py",
-      "sha256": "c9da240ffb4d2a6ab5958338091ac10cf066869043a2590d337854bbe2f04b2d"
+      "sha256": "e9f7294a5f6aeb320feb8e20505de8cd1b6317019ce7bfa7805647aa6af3ae87"
     }
   ],
-  "generated_utc": "2026-12-15T20:08:28.876411Z",
+  "generated_utc": "2026-12-16T01:12:43.529934Z",
   "licenses": {
     "alphafold_kinome_derived_data": "CC BY-NC 4.0 (non-commercial research use only)",
     "alphafold_kinome_terms_url": "https://alphafold.ebi.ac.uk/terms",
@@ -58,65 +58,65 @@
   "release": "v0.3.1",
   "scope": "metadata-only release: lists ONLY files introduced by v0.3.1; amended v0.2.0/v0.3.0 files are recorded in the two amendment ledgers (origin SHA-256 = original seal); no empirical artefact changed",
   "seed": 20261208,
-  "total_bytes": 21701,
+  "total_bytes": 25265,
   "v020_entries_byte_identical": 89,
   "v020_entries_total": 97,
   "v020_metadata_amendments": [
     {
-      "change": "single creator; version 0.3.1; EXP-2B and dual-licence description",
+      "change": "four creators (single ORCID, corresponding author); version 0.3.1; EXP-2B and dual-licence description",
       "origin_bytes": 1835,
       "origin_sha256": "472464876f615398e9d5f458fece5659c8a4fa1ac21cc95111fd7fa4acff0ab0",
       "relative_path": ".zenodo.json",
-      "v031_bytes": 1699,
-      "v031_sha256": "f1a23f8410d519074d33eb9c5f1366544d946db117b692571c770eed13905302"
+      "v031_bytes": 2195,
+      "v031_sha256": "422a0ca7f9bce1e715c4d12ac3070abcd564c22c102f415f1a45dc457f54e1ec"
     },
     {
-      "change": "single author; version 0.3.1; dual-licence message; AlphaFold Kinome keywords",
+      "change": "four authors (single ORCID, corresponding author); version 0.3.1; dual-licence message; AlphaFold Kinome keywords",
       "origin_bytes": 1358,
       "origin_sha256": "06886e36d7e0782fd4906e1c823abceb2b70a96841cdb172474181c631dc2c09",
       "relative_path": "CITATION.cff",
-      "v031_bytes": 1135,
-      "v031_sha256": "bc67e774e3f154677befbf504173c6b10e6990f14dbc38ba99d5f3dabf4ecb96"
+      "v031_bytes": 1643,
+      "v031_sha256": "e149ce1b87ce108e788ec8cf48f0a5b13268c39bd222fdf19f14601385b1b9e1"
     },
     {
-      "change": "single-author alignment; v0.3.1 release and dual-licence notice",
+      "change": "four-author canonical alignment; v0.3.1 release and dual-licence notice",
       "origin_bytes": 10327,
       "origin_sha256": "76bd221174278ac78c415842ba5cd58569f09829d8b5b8115a07a6d7d0c106c3",
       "relative_path": "DATA_AVAILABILITY.md",
-      "v031_bytes": 11134,
-      "v031_sha256": "b8b52e34f62d5d32d8979d250761b5c41602d9625f21ab8b0564ad9b008d9a69"
+      "v031_bytes": 11334,
+      "v031_sha256": "e8ef5df0b8f00a86316270093b65db0c880cbb9ed22c1aa88440517af6a1fba8"
     },
     {
-      "change": "single-author alignment; v0.3.1 release, dual-licence and preprint notices",
+      "change": "four-author canonical alignment; v0.3.1 release, dual-licence and preprint notices",
       "origin_bytes": 21844,
       "origin_sha256": "493cc945df13f5eccff43b05e9569b5627b9040f2a39e4ddb87838c7a5aa04d1",
       "relative_path": "README.md",
-      "v031_bytes": 23610,
-      "v031_sha256": "e7f200c47b88ba96eb671481558cac76d8a17b525f083d2087766f533d99486b"
+      "v031_bytes": 24021,
+      "v031_sha256": "aa7f952415728064524f6ee1926c8ee7330356e1ba2106e66ed6a19e8a2ccfc3"
     },
     {
-      "change": "single author; version 0.3.1",
+      "change": "four authors; version 0.3.1",
       "origin_bytes": 1689,
       "origin_sha256": "5b4c492171b076333de444f8b54e50ea4067307d484247f49cbcd76d14e264f3",
       "relative_path": "pyproject.toml",
-      "v031_bytes": 1603,
-      "v031_sha256": "f5336dd7a7e864d06c99c44fce11d0556589e9cac835bfc92a1ff0d81288ffeb"
+      "v031_bytes": 1727,
+      "v031_sha256": "03430d94923f8cf323ec36d15d5707351d5973a061616c4cb6394500096b157f"
     },
     {
-      "change": "workbook README_Index Authors/ORCIDs strings only (single author)",
+      "change": "workbook README_Index Authors/Affiliations strings only (four authors)",
       "origin_bytes": 125022,
       "origin_sha256": "3c82237ea640e86b2331d9644b6fd08d1f7ed1415e71fb70717605609712aed7",
       "relative_path": "src/exposome_mixtures/plotting/tables.py",
-      "v031_bytes": 124802,
-      "v031_sha256": "9081728bf1658fdf083ff9e3a6c81cbd301f161abeb390e12597d1d79ee4e1cb"
+      "v031_bytes": 125174,
+      "v031_sha256": "55c93a4f14001f2806fc94da5db83677ca56668169a850dd5e34e3e5dff0e46f"
     },
     {
-      "change": "README_Index Authors/ORCIDs cells only (single author); data sheets untouched",
+      "change": "README_Index Authors/Affiliations cells only (four authors); data sheets untouched",
       "origin_bytes": 103682,
       "origin_sha256": "15922f06331fda216107646ec85ad53adcffb2fec1890a8c6cd22bf570bb1b73",
       "relative_path": "tables/Supplementary_Tables_S1-S6.xlsx",
-      "v031_bytes": 103583,
-      "v031_sha256": "cec645863812f2bf64dda10455b24fcd33974d9fbfa2115bf6af4d5bf95ae6a4"
+      "v031_bytes": 103664,
+      "v031_sha256": "7831fd1053104fa4347e7ee846e612e176dea9e3648e1a15a8f5658d56c2c099"
     },
     {
       "change": "manifest-integrity test accepts only ledgered, allow-listed metadata amendments; no check removed",
@@ -133,8 +133,8 @@
       "origin_bytes": 5180,
       "origin_sha256": "21eb56a41b8f661a88b88874b41d60d33b0a75a6991adec295b7526c4b6b4167",
       "relative_path": "EXP2B_README.md",
-      "v031_bytes": 6394,
-      "v031_sha256": "224bc09c52e46c165f05c47d69a756e20be87f79ac67b7ec4b5f0fe542619c5f"
+      "v031_bytes": 6402,
+      "v031_sha256": "f3291c83f4473c21006353974f3ef2dce13bc67f76316267a63d9c9d8e58ddd8"
     },
     {
       "change": "verify_v020_sealed accepts only ledgered, allow-listed metadata amendments",
@@ -145,12 +145,12 @@
       "v031_sha256": "1034cdf90c5de878dfdb1dd0869c5f713c7b1b8cc59440816bf0e29f25acb057"
     },
     {
-      "change": "v0.3.0-manifest test follows the v0.3.1 amendment ledger",
+      "change": "v0.3.0-manifest test follows the v0.3.1 amendment ledger; one firewall-pattern fragment split so the file holds no literal brand token (runtime regex unchanged)",
       "origin_bytes": 20949,
       "origin_sha256": "d8504f33b25de3ef8fc18c59f2a141734e6bd8b2c8e450087b69bab4d3e8daa7",
       "relative_path": "tests/test_exp2b_kinome.py",
-      "v031_bytes": 21410,
-      "v031_sha256": "3d007782d02f5b88382f9b69e0f196eee8ec6f810df0a4a234d8eb633d4a6432"
+      "v031_bytes": 21415,
+      "v031_sha256": "66904479568f2cb6e25c71f0695231dca0374944b2e53730183df08fb6f52927"
     }
   ]
 }

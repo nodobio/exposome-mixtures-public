@@ -1,5 +1,5 @@
 # Historical citation record for release v0.3.0 (tag v0.3.0). Superseded by CITATION.cff (v0.3.1), which is the
-# canonical file read by GitHub and Zenodo. Authorship is identical in both files (single author).
+# canonical file read by GitHub and Zenodo. Authorship is identical in both files (four authors).
 cff-version: 1.2.0
 title: "In Vitro Bioassay Filtering, High-Throughput Toxicokinetics, and Cross-Cycle NHANES Evaluation of 27-Chemical Mixtures in Human Adults"
 message: "If you use this software or reproducible workflow (release v0.3.0, adding post-hoc exploratory EXP-2B), please cite it using the metadata below. Code is licensed under MIT; EXP-2B derivatives of AlphaFold Kinome (EMBL-EBI / Google DeepMind) are strictly CC BY-NC 4.0 (non-commercial research use only)."
@@ -13,6 +13,15 @@ authors:
     orcid: "https://orcid.org/0009-0005-2096-7475"
     affiliation: "Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
     email: "nodobioo@gmail.com"
+  - family-names: "Cruz-Vázquez"
+    given-names: "Aldo"
+    affiliation: "Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
+  - family-names: "Torres-Alva"
+    given-names: "Hiram"
+    affiliation: "Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
+  - family-names: "Méndez-García"
+    given-names: "Noelia Monserrat"
+    affiliation: "Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
 keywords:
   - exposome
   - chemical mixtures

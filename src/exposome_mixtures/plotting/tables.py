@@ -29,11 +29,16 @@ ARTICLE_TITLE = (
     "In Vitro Bioassay Filtering, High-Throughput Toxicokinetics, and Cross-Cycle NHANES Evaluation "
     "of 27-Chemical Mixtures in Human Adults"
 )
-AUTHOR_NAME = "Jorge Luis Estrada-Cendón"
+AUTHOR_NAME = "Jorge Luis Estrada-Cendón"  # corresponding author (only ORCID in the author list)
 AUTHOR_AFFILIATION = (
     "Academia de Histología, Faculty of Medicine, "
     "Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
 )
+COAUTHOR_AFFILIATION = "Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
+AUTHORS_LINE = (
+    "Jorge Luis Estrada-Cendón¹*, Aldo Cruz-Vázquez², Hiram Torres-Alva², Noelia Monserrat Méndez-García²"
+)
+AFFILIATIONS_LINE = f"¹ {AUTHOR_AFFILIATION}; ² {COAUTHOR_AFFILIATION}"
 AUTHOR_ORCID = "0009-0005-2096-7475"
 AUTHOR_EMAIL = "nodobioo@gmail.com"
 TARGET_JOURNAL = "Archives of Toxicology"
@@ -2784,8 +2789,8 @@ def build_supplementary_excel_workbook(
         ("Article Title", ARTICLE_TITLE),
         ("Journal", TARGET_JOURNAL),
         ("Electronic Supplementary Material", "Online Resource 2 (tables/Supplementary_Tables_S1-S6.xlsx)"),
-        ("Authors", f"{AUTHOR_NAME}*"),
-        ("Affiliation", AUTHOR_AFFILIATION),
+        ("Authors", AUTHORS_LINE),
+        ("Affiliations", AFFILIATIONS_LINE),
         (
             "ORCIDs",
             f"{AUTHOR_NAME}: https://orcid.org/{AUTHOR_ORCID}",

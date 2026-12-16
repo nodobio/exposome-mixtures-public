@@ -1,4 +1,4 @@
-"""v0.3.1 release gate: metadata-only amendment, single-author alignment, dual licence, EXP-2B counts.
+"""v0.3.1 release gate: metadata-only amendment, four-author canonical alignment, dual licence, EXP-2B counts.
 
 Additive test module. It re-hashes sealed artefacts (read-only) and never rewrites anything.
 """
@@ -23,6 +23,27 @@ from exposome_mixtures import io_provenance  # noqa: E402
 AUTHOR_FAMILY = "Estrada-Cendón"
 AUTHOR_ORCID = "0009-0005-2096-7475"
 AUTHOR_EMAIL = "nodobioo@gmail.com"
+CANONICAL_AUTHORS = (
+    "Jorge Luis Estrada-Cendón",
+    "Aldo Cruz-Vázquez",
+    "Hiram Torres-Alva",
+    "Noelia Monserrat Méndez-García",
+)
+CANONICAL_FAMILY_GIVEN = (
+    ("Estrada-Cendón", "Jorge Luis"),
+    ("Cruz-Vázquez", "Aldo"),
+    ("Torres-Alva", "Hiram"),
+    ("Méndez-García", "Noelia Monserrat"),
+)
+AUTHORS_LINE = (
+    "Jorge Luis Estrada-Cendón¹*, Aldo Cruz-Vázquez², Hiram Torres-Alva², Noelia Monserrat Méndez-García²"
+)
+AFFILIATIONS_LINE = (
+    "¹ Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico; "
+    "² Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico"
+)
+# Truncated surname / single-author wording / ORCID placeholders that must never reappear.
+FORBIDDEN_FOUR_AUTHOR_TOKENS = ("Méndez²", "sole author", "single author", "single-author", "TBD", "0000-0000", "XXXX-")
 # Fragments so that this file never contains the removed names / placeholder token itself.
 FORBIDDEN_AUTHORSHIP_TOKENS = (
     "INSERT_" + "SERGIO",
@@ -134,31 +155,52 @@ def test_ledger_rejects_unledgered_or_non_allow_listed_drift(man: dict) -> None:
     assert not m.amendment_is_ledgered(REPO_ROOT, rel, origin, now, ledger_key="v030_amendments", allowed=m.V020_METADATA_AMENDABLE)
 
 
-def test_single_author_everywhere_and_no_orcid_placeholders() -> None:
+def test_four_canonical_authors_everywhere_single_orcid_and_no_placeholders() -> None:
     for rel in METADATA_FILES:
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")
         for tok in FORBIDDEN_AUTHORSHIP_TOKENS:
             assert tok not in text, f"{rel}: forbidden authorship token {tok!r}"
         assert "[INSERT_" not in text, f"{rel}: placeholder present in repository"
+        if rel not in ("CHANGELOG_v0.3.1.md", "EXP2B_README.md", "DATA_AVAILABILITY_EXP2B_v0.3.0.md"):
+            for tok in FORBIDDEN_FOUR_AUTHOR_TOKENS:
+                assert tok not in text, f"{rel}: forbidden four-author token {tok!r}"
     for rel in ("CITATION.cff", "CITATION_v0.3.0.cff"):
         cff = yaml.safe_load((REPO_ROOT / rel).read_text(encoding="utf-8"))
-        assert len(cff["authors"]) == 1
-        a = cff["authors"][0]
-        assert a["family-names"] == AUTHOR_FAMILY and a["orcid"].endswith(AUTHOR_ORCID) and a["email"] == AUTHOR_EMAIL
+        assert [(a["family-names"], a["given-names"]) for a in cff["authors"]] == list(CANONICAL_FAMILY_GIVEN), rel
+        first, *others = cff["authors"]
+        assert first["family-names"] == AUTHOR_FAMILY
+        assert first["orcid"].endswith(AUTHOR_ORCID) and first["email"] == AUTHOR_EMAIL
+        for a in others:  # co-authors: no ORCID placeholder (no ORCID at all), no e-mail
+            assert "orcid" not in a and "email" not in a, (rel, a)
     cff = yaml.safe_load((REPO_ROOT / "CITATION.cff").read_text(encoding="utf-8"))
     assert cff["version"] == "0.3.1" and cff["license"] == "MIT"
     zen = json.loads((REPO_ROOT / ".zenodo.json").read_text(encoding="utf-8"))
-    assert [c["orcid"] for c in zen["creators"]] == [AUTHOR_ORCID] and zen["version"] == "0.3.1"
+    assert [c["name"] for c in zen["creators"]] == [
+        "Estrada-Cendón, Jorge Luis",
+        "Cruz-Vázquez, Aldo",
+        "Torres-Alva, Hiram",
+        "Méndez-García, Noelia Monserrat",
+    ]
+    assert [c.get("orcid") for c in zen["creators"]] == [AUTHOR_ORCID, None, None, None]
+    assert zen["version"] == "0.3.1"
     proj = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    assert len(proj["authors"]) == 1 and proj["authors"][0]["email"] == AUTHOR_EMAIL and proj["version"] == "0.3.1"
+    assert [a["name"] for a in proj["authors"]] == list(CANONICAL_AUTHORS)
+    assert [a.get("email") for a in proj["authors"]] == [AUTHOR_EMAIL, None, None, None]
+    assert proj["version"] == "0.3.1"
+    for rel in ("README.md", "DATA_AVAILABILITY.md"):
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert AUTHORS_LINE.replace("*", "\\*") in text, rel
+        assert AFFILIATIONS_LINE in text, rel
+        assert text.count("0009-0005-2096-7475") >= 1 and "orcid.org/0009-" not in text.replace(AUTHOR_ORCID, ""), rel
 
 
-def test_workbook_index_sheet_has_the_single_author() -> None:
+def test_workbook_index_sheet_has_the_four_authors_and_two_affiliations() -> None:
     with zipfile.ZipFile(REPO_ROOT / "tables" / "Supplementary_Tables_S1-S6.xlsx") as zf:
         xml = "\n".join(zf.read(n).decode("utf-8") for n in zf.namelist() if n.endswith(".xml"))
-    for tok in FORBIDDEN_AUTHORSHIP_TOKENS:
+    for tok in FORBIDDEN_AUTHORSHIP_TOKENS + ("Méndez²",):
         assert tok not in xml
-    assert "Jorge Luis Estrada-Cendón*" in xml and AUTHOR_ORCID in xml
+    assert AUTHORS_LINE in xml and AFFILIATIONS_LINE in xml
+    assert xml.count(AUTHOR_ORCID) == 1  # corresponding author only
 
 
 def test_dual_licence_is_stated_in_public_metadata() -> None:

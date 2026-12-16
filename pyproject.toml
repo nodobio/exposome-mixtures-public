@@ -11,6 +11,9 @@ license = { file = "LICENSE" }
 requires-python = ">=3.12"
 authors = [
     { name = "Jorge Luis Estrada-Cendón", email = "nodobioo@gmail.com" },
+    { name = "Aldo Cruz-Vázquez" },
+    { name = "Hiram Torres-Alva" },
+    { name = "Noelia Monserrat Méndez-García" },
 ]
 keywords = [
     "exposome",

@@ -38,7 +38,7 @@ TASK_PANEL = {
 
 # Firewall patterns are assembled from fragments so that this file never contains the terms itself.
 _IP_FRAGMENTS = [
-    ("NODO", r"[-_ ]?", "Derm"),
+    ("NO" + "DO", r"[-_ ]?", "Derm"),
     ("Entero", r"[-_ ]?", "Trap"),
     ("Endo", r"[-_ ]?", "Shield"),
     ("Omni", r"[-_ ]?", "Shield"),

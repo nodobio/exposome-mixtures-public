@@ -1,6 +1,6 @@
 # Data Availability, Raw Manifests, and Attributions (`v0.3.1`; empirical core sealed at `v0.2.0`)
 
-> **Release note (`v0.3.1`, `2026-12-15`):** the sealed `v0.2.0` empirical core (`EXP-1`, `EXP-2`, `EXP-3`, `PREREGISTRATION_LOCK.sha256`, all results, tables and figures) is byte-identical. `v0.3.0` added the post-hoc exploratory `EXP-2B` AlphaFold Kinome extension; `v0.3.1` only amends publication metadata (single-author alignment, release notices). See `CHANGELOG_v0.3.1.md` and `MANIFIESTO_SHA256_v0.3.1.json`.
+> **Release note (`v0.3.1`, `2026-12-15`):** the sealed `v0.2.0` empirical core (`EXP-1`, `EXP-2`, `EXP-3`, `PREREGISTRATION_LOCK.sha256`, all results, tables and figures) is byte-identical. `v0.3.0` added the post-hoc exploratory `EXP-2B` AlphaFold Kinome extension; `v0.3.1` only amends publication metadata (four-author canonical alignment, release notices). See `CHANGELOG_v0.3.1.md` and `MANIFIESTO_SHA256_v0.3.1.json`.
 >
 > **Dual licence:** code is **MIT**. Every `EXP-2B` file that embeds or derives from AlphaFold Kinome predictions (`data/curated/exp2b_afk_snapshot_v0.3.0.json`, `tables/Table_S7_EXP2B_Kinome_Audit.csv`, `figures/Fig6_EXP2B_Kinome_StressTest.{png,pdf}`, `outputs/exp2b_kinome_summary.json`, `outputs/EXP2B_MANUSCRIPT_INTEGRATION_BRIEF.md`) is **CC BY-NC 4.0 (non-commercial research use only)**; see `DATA_AVAILABILITY_EXP2B_v0.3.0.md` and `EXP2B_README.md`.
 
@@ -61,7 +61,7 @@ Total raw inputs audited across the five manifests in `v0.2.0`: **`137` files (`
 
 All analyses used exclusively secondary, publicly available, fully de-identified datasets (`NHANES`, `ToxCast`, `ICE`, `CTD`, `GEO`, `httk`). No new human participants, biological specimens, or animal experiments were involved; separate institutional review board approval was not required beyond the original NCHS Ethics Review Board approvals governing NHANES data collection.
 
-- **Author:** Jorge Luis Estrada-Cendón\* (sole author)
-- **Affiliation:** Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico
-- **ORCID:** Jorge Luis Estrada-Cendón (`0009-0005-2096-7475`)
+- **Authors:** Jorge Luis Estrada-Cendón¹\*, Aldo Cruz-Vázquez², Hiram Torres-Alva², Noelia Monserrat Méndez-García²
+- **Affiliations:** ¹ Academia de Histología, Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico; ² Faculty of Medicine, Benemérita Universidad Autónoma de Puebla (BUAP), Puebla, Mexico
+- **ORCID (corresponding author only):** Jorge Luis Estrada-Cendón (`0009-0005-2096-7475`)
 - **Corresponding Author:** Jorge Luis Estrada-Cendón (`nodobioo@gmail.com`).
