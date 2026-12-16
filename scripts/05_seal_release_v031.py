@@ -7,7 +7,7 @@ It never rewrites ``MANIFIESTO_SHA256.json`` (v0.2.0) or ``MANIFIESTO_SHA256_v0.
 
 * ``files``: the files introduced by v0.3.1 (additive),
 * ``v020_metadata_amendments``: old (v0.2.0 seal) -> new SHA-256 ledger for the allow-listed, non-empirical
-  files whose metadata was amended (four-author canonical alignment, release/licence notices),
+  files whose metadata was amended (five-author canonical alignment with verified ORCIDs, release/licence notices),
 * ``v030_amendments``: the same ledger for the three allow-listed v0.3.0 files that were touched,
 * a hard verification (before writing) that the 30-entry preregistration lock and every other v0.2.0
   manifest entry are still byte-identical.
@@ -32,13 +32,13 @@ NEW_FILES = (
     "tests/test_v031_release.py",
 )
 V020_CHANGE_NOTES = {
-    "README.md": "four-author canonical alignment; v0.3.1 release, dual-licence and preprint notices",
-    "DATA_AVAILABILITY.md": "four-author canonical alignment; v0.3.1 release and dual-licence notice",
-    "CITATION.cff": "four authors (single ORCID, corresponding author); version 0.3.1; dual-licence message; AlphaFold Kinome keywords",
-    ".zenodo.json": "four creators (single ORCID, corresponding author); version 0.3.1; EXP-2B and dual-licence description",
-    "pyproject.toml": "four authors; version 0.3.1",
-    "src/exposome_mixtures/plotting/tables.py": "workbook README_Index Authors/Affiliations strings only (four authors)",
-    "tables/Supplementary_Tables_S1-S6.xlsx": "README_Index Authors/Affiliations cells only (four authors); data sheets untouched",
+    "README.md": "five-author canonical alignment with verified ORCIDs; v0.3.1 release, dual-licence and preprint notices",
+    "DATA_AVAILABILITY.md": "five-author canonical alignment with verified ORCIDs; v0.3.1 release and dual-licence notice",
+    "CITATION.cff": "five authors with verified ORCIDs; version 0.3.1; dual-licence message; AlphaFold Kinome keywords",
+    ".zenodo.json": "five creators with verified ORCIDs; version 0.3.1; EXP-2B and dual-licence description",
+    "pyproject.toml": "five authors; version 0.3.1",
+    "src/exposome_mixtures/plotting/tables.py": "workbook README_Index Authors/Affiliations/ORCIDs strings only (five authors)",
+    "tables/Supplementary_Tables_S1-S6.xlsx": "README_Index Authors/Affiliations/ORCIDs cells only (five authors); data sheets untouched",
     "tests/test_public_hygiene.py": "manifest-integrity test accepts only ledgered, allow-listed metadata amendments; no check removed",
 }
 V030_CHANGE_NOTES = {
@@ -131,8 +131,9 @@ def main() -> int:
         "v020_entries_byte_identical": len(io_provenance.read_json_strict(REPO_ROOT / m.V020_MANIFEST_REL)["files"])
         - len(ledger020),
         "authorship": (
-            "Four authors (canonical): Jorge Luis Estrada-Cendón (corresponding; ORCID 0009-0005-2096-7475), "
-            "Aldo Cruz-Vázquez, Hiram Torres-Alva, Noelia Monserrat Méndez-García (BUAP, Puebla, Mexico)"
+            "Five authors (canonical, all ORCIDs verified): Jorge Luis Estrada-Cendón (corresponding; ORCID 0009-0005-2096-7475), "
+            "Aldo Cruz-Vázquez (0009-0000-0058-4518), Hiram Torres-Alva (0009-0003-2481-1801), "
+            "Noelia Monserrat Méndez-García (0009-0004-1200-3492), Scarlett Castañeda-López (0009-0004-0398-6941) (BUAP, Puebla, Mexico)"
         ),
         "licenses": m.LICENSE_BLOCK,
         "excludes": ["MANIFIESTO_SHA256_v0.3.1.json", ".git/", ".venv/", "data/raw_*/", "__pycache__/"],

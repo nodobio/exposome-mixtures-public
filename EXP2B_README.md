@@ -56,7 +56,7 @@ pytest -q            # 32 sealed v0.2.0 tests + EXP-2B tests
 
 ## Immutability of `v0.2.0`
 
-The existing `README.md`, `DATA_AVAILABILITY.md`, `CITATION.cff`, `.zenodo.json` and `pyproject.toml` were listed in the sealed `v0.2.0` `MANIFIESTO_SHA256.json` and were **not** edited by `v0.3.0`. In `v0.3.1` they received a **metadata-only** amendment (four-author canonical alignment, release/licence notices; see `CHANGELOG_v0.3.1.md`). The `v0.2.0` manifest file itself is **never rewritten**: each amended file is recorded in the `v020_metadata_amendments` ledger of `MANIFIESTO_SHA256_v0.3.1.json` (old `v0.2.0` SHA-256 → new SHA-256), the ledger is restricted to a hard-coded allow-list of non-empirical files, and `EXP-1`, `EXP-2`, `EXP-3`, the preregistration lock (`30/30`) and every other `v0.2.0` artefact are still re-hashed against the original `v0.2.0` manifest at every run and by the test-suite.
+The existing `README.md`, `DATA_AVAILABILITY.md`, `CITATION.cff`, `.zenodo.json` and `pyproject.toml` were listed in the sealed `v0.2.0` `MANIFIESTO_SHA256.json` and were **not** edited by `v0.3.0`. In `v0.3.1` they received a **metadata-only** amendment (five-author canonical alignment with verified ORCIDs, release/licence notices; see `CHANGELOG_v0.3.1.md`). The `v0.2.0` manifest file itself is **never rewritten**: each amended file is recorded in the `v020_metadata_amendments` ledger of `MANIFIESTO_SHA256_v0.3.1.json` (old `v0.2.0` SHA-256 → new SHA-256), the ledger is restricted to a hard-coded allow-list of non-empirical files, and `EXP-1`, `EXP-2`, `EXP-3`, the preregistration lock (`30/30`) and every other `v0.2.0` artefact are still re-hashed against the original `v0.2.0` manifest at every run and by the test-suite.
 
 ## Data sources and tools
 
